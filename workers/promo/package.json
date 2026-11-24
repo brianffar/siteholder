@@ -1,0 +1,14 @@
+{
+  "name": "siteholder-promo",
+  "private": true,
+  "description": "Siteholder promo pool Worker (Cloudflare). See README.md.",
+  "scripts": {
+    "dev": "./dev.sh",
+    "db:local": "wrangler d1 execute siteholder-promo --local --persist-to .wrangler/state --file schema.sql",
+    "db:remote": "wrangler d1 execute siteholder-promo --remote --file schema.sql",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4"
+  }
+}

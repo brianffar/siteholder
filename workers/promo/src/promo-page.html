@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>__TITLE__ · Siteholder Promo</title>
+<link rel="icon" href="/favicon.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<script>try{var t=localStorage.getItem('sh-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+<style>
+:root { --bg:#f2f3f4; --surface:#fff; --ink:#0e0f11; --muted:#5b5f66; --line:#d8dadd; --accent:#2536ff; --on-ink:#fff; --good:#0f7a3d; --bad:#b42318; --vring:rgba(0,0,0,.16); --vshadow:rgba(0,0,0,.38);
+  --display:'Archivo','Helvetica Neue',Arial,sans-serif; --mono:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace; --gutter:clamp(16px,4vw,40px); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#0e0f11; --surface:#17181b; --ink:#f1f2f3; --muted:#9b9fa7; --line:#2b2d32; --accent:#8a95ff; --on-ink:#0e0f11; --good:#4cc38a; --bad:#ff8a80; color-scheme:dark; --vring:rgba(255,255,255,.3); --vshadow:rgba(0,0,0,.9); } }
+:root[data-theme="dark"] { --bg:#0e0f11; --surface:#17181b; --ink:#f1f2f3; --muted:#9b9fa7; --line:#2b2d32; --accent:#8a95ff; --on-ink:#0e0f11; --good:#4cc38a; --bad:#ff8a80; color-scheme:dark; --vring:rgba(255,255,255,.3); --vshadow:rgba(0,0,0,.9); }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--ink); font-family:var(--display); font-size:16px; line-height:1.5; padding-inline:var(--gutter); }
+a { color:inherit; } h1,h2,p { margin:0; } button,input,textarea { font:inherit; color:inherit; }
+:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
+.wrap { max-width:1080px; margin-inline:auto; }
+.top { border-bottom:1px solid var(--line); }
+.top .wrap { display:flex; align-items:center; justify-content:space-between; gap:12px; padding-block:14px; }
+.logo { display:block; height:44px; aspect-ratio:480/272; background-color:var(--ink); -webkit-mask:url(/tools/logo.png) no-repeat center/contain; mask:url(/tools/logo.png) no-repeat center/contain; }
+.right { display:flex; align-items:center; gap:8px 22px; }
+.tag { font-family:var(--mono); font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
+@media (max-width:480px) { .tag { display:none; } }
+.theme { display:inline-flex; align-items:center; gap:8px; font-size:13px; font-weight:500; color:var(--muted); background:none; border:0; padding:4px; cursor:pointer; }
+.theme .track { width:38px; height:22px; border-radius:99px; border:1.5px solid var(--ink); position:relative; flex:none; }
+.theme .track::after { content:""; position:absolute; top:2.5px; left:2.5px; width:14px; height:14px; border-radius:50%; background:var(--ink); transition:transform .2s; }
+.theme[aria-checked="true"] .track::after { transform:translateX(16px); }
+main { padding-block:36px 72px; }
+.testbar { background:var(--accent); color:#fff; font:600 13px var(--display); text-align:center; padding:8px; margin-inline:calc(var(--gutter) * -1); }
+.hero { display:grid; gap:28px; align-items:center; }
+@media (min-width:760px) { .hero { grid-template-columns:300px 1fr; gap:48px; } }
+.art { width:70%; max-width:300px; margin-inline:auto; aspect-ratio:1; border-radius:4px; overflow:hidden; background:var(--line); box-shadow:0 6px 22px var(--vshadow); }
+@media (min-width:760px) { .art { width:100%; } }
+.art img { display:block; width:100%; height:100%; object-fit:cover; }
+.cat { font-family:var(--mono); font-size:12px; color:var(--accent); letter-spacing:.04em; }
+h1 { font-size:clamp(32px,6vw,54px); line-height:1.02; font-weight:800; font-stretch:92%; letter-spacing:-.01em; margin-top:8px; text-wrap:balance; }
+.artist { font-size:clamp(19px,2.6vw,24px); font-weight:600; margin-top:6px; }
+.facts { display:flex; flex-wrap:wrap; gap:6px 22px; margin-top:18px; font-family:var(--mono); font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; }
+.facts b { color:var(--ink); font-weight:500; }
+.hello { margin-top:20px; padding:14px 16px; border-left:3px solid var(--accent); background:var(--surface); font-size:15px; white-space:pre-line; }
+.section { margin-top:48px; }
+.head { display:flex; justify-content:space-between; align-items:baseline; gap:12px; flex-wrap:wrap; margin-bottom:14px; }
+.sec-title { font-size:15px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; }
+.hint { font-size:13px; color:var(--muted); }
+.card { background:var(--surface); border:1px solid var(--line); border-radius:4px; padding:clamp(18px,3vw,28px); }
+.tracks { list-style:none; margin:0; padding:0; border-top:1px solid var(--line); }
+.trk { display:grid; grid-template-columns:44px 1fr auto; gap:4px 14px; align-items:center; padding:14px 0; border-bottom:1px solid var(--line); }
+.play { width:44px; height:44px; border-radius:50%; border:1.5px solid var(--ink); background:transparent; display:grid; place-items:center; cursor:pointer; color:var(--ink); }
+.play:hover, .trk.on .play { background:var(--ink); color:var(--on-ink); }
+.play[disabled] { opacity:.35; cursor:default; background:transparent; color:var(--ink); }
+.play svg { width:16px; height:16px; fill:currentColor; }
+.name { font-weight:600; line-height:1.25; } .mix { color:var(--muted); font-weight:400; }
+.time { font-family:var(--mono); font-size:12px; color:var(--muted); }
+.bar { grid-column:2/4; height:18px; display:flex; align-items:center; cursor:pointer; }
+.bar i { display:block; height:3px; width:100%; background:var(--line); border-radius:2px; position:relative; overflow:hidden; }
+.bar i b { position:absolute; inset:0 auto 0 0; width:0; background:var(--ink); }
+.trk:not(.on) .bar { display:none; }
+.lock { display:flex; gap:14px; align-items:center; }
+.icon { width:22px; height:22px; flex:none; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; color:var(--muted); }
+.dl { list-style:none; margin:14px 0 0; padding:0; }
+.dl li { display:flex; gap:8px 14px; align-items:center; justify-content:space-between; flex-wrap:wrap; padding:10px 0; border-bottom:1px solid var(--line); }
+.dl li:last-child { border-bottom:0; }
+.btns { display:flex; gap:8px; }
+.btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; font-size:14px; font-weight:600; padding:11px 18px; border:1.5px solid var(--ink); background:transparent; color:var(--ink); cursor:pointer; border-radius:2px; text-decoration:none; }
+.btn:hover { background:var(--ink); color:var(--on-ink); }
+.btn.solid { background:var(--ink); color:var(--on-ink); } .btn.solid:hover { background:var(--accent); border-color:var(--accent); color:#fff; }
+.btn.small { padding:7px 12px; font-size:13px; }
+.btn[disabled] { opacity:.5; cursor:wait; }
+form { display:grid; gap:26px; }
+fieldset { border:0; margin:0; padding:0; min-width:0; }
+legend, .lbl { font-weight:600; margin-bottom:10px; padding:0; display:block; }
+.req { color:var(--muted); font-weight:400; font-size:13px; }
+.stars, .yn { display:flex; gap:8px; flex-wrap:wrap; }
+.stars label, .yn label { position:relative; }
+.stars input, .yn input, .fav input { position:absolute; opacity:0; pointer-events:none; }
+.stars span { display:grid; place-items:center; width:52px; height:52px; border:1.5px solid var(--line); border-radius:2px; font-family:var(--mono); font-size:18px; cursor:pointer; }
+.stars input:checked + span, .yn input:checked + span { background:var(--ink); color:var(--on-ink); border-color:var(--ink); }
+.stars input:focus-visible + span, .yn input:focus-visible + span, .fav input:focus-visible + span { outline:2px solid var(--accent); outline-offset:2px; }
+.scale { display:flex; justify-content:space-between; max-width:292px; font-size:12px; color:var(--muted); margin-top:6px; }
+.fav { display:grid; gap:8px; }
+.fav span { display:block; padding:11px 14px; border:1.5px solid var(--line); border-radius:2px; cursor:pointer; }
+.fav input:checked + span { border-color:var(--ink); box-shadow:inset 4px 0 0 var(--ink); }
+.yn span { display:block; padding:11px 22px; border:1.5px solid var(--line); border-radius:2px; cursor:pointer; font-weight:600; }
+textarea { width:100%; min-height:120px; padding:12px 14px; border:1.5px solid var(--line); border-radius:2px; background:var(--bg); resize:vertical; }
+textarea:focus { border-color:var(--ink); outline:none; }
+.err { color:var(--bad); font-size:14px; }
+.footer { border-top:1px solid var(--line); padding-block:24px 40px; font-size:13px; color:var(--muted); }
+.footer .wrap { display:flex; gap:8px 24px; flex-wrap:wrap; justify-content:space-between; }
+</style>
+</head>
+<body>
+<div id="testbar"></div>
+<header class="top"><div class="wrap"><a href="/" aria-label="Siteholder Records"><span class="logo"></span></a><span class="right"><button class="theme" id="theme" type="button" role="switch" aria-label="Dark mode"><span class="track"></span><span id="themeLabel">Light</span></button><span class="tag">Promo · Private link</span></span></div></header>
+<main class="wrap" id="main"></main>
+<footer class="footer"><div class="wrap"><span id="contact"></span><span><a href="" id="unsub">Stop receiving promos</a> · Please don't share this link</span></div></footer>
+
+<script>
+var D = /*__DATA__*/null;
+var BASE = location.pathname.replace(/\/+$/, '');
+var PLAY = '<svg viewBox="0 0 16 16"><path d="M4 2.5v11l9-5.5z"/></svg>', PAUSE = '<svg viewBox="0 0 16 16"><path d="M3.5 2.5h3v11h-3zM9.5 2.5h3v11h-3z"/></svg>';
+var LOCK = '<svg class="icon" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
+var CHECK = '<svg class="icon" style="color:var(--good)" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M7.5 12.5l3 3 6-6.5"/></svg>';
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]; }); }
+function full(t) { return t.title + (t.mix ? ' (' + t.mix + ')' : ''); }
+function fmtDate(d) { if (!d) return ''; var x = new Date(d + 'T12:00:00Z'); return isNaN(x) ? d : x.toLocaleDateString('en-GB', {day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC'}); }
+function mmss(s) { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+function $(id) { return document.getElementById(id); }
+
+/* theme switch: same setting as the main site */
+(function () {
+  var root = document.documentElement, b = $('theme');
+  function eff() { return root.getAttribute('data-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); }
+  function sync() { var d = eff() === 'dark'; b.setAttribute('aria-checked', d); $('themeLabel').textContent = d ? 'Dark' : 'Light'; }
+  b.addEventListener('click', function () { var n = eff() === 'dark' ? 'light' : 'dark'; root.setAttribute('data-theme', n); try { localStorage.setItem('sh-theme', n); } catch (e) {} sync(); });
+  sync();
+})();
+
+function render() {
+  var r = D.release, hello = 'Hi ' + (D.first || 'there') + ', this link is just for you.';
+  if (D.test) $('testbar').innerHTML = '<div class="testbar">Test link · feedback and plays here are kept separate from the real campaign</div>';
+  $('contact').textContent = 'Siteholder Records · ' + D.contact;
+  $('unsub').href = BASE + '/unsubscribe';
+  var msg = (D.message || '').replace(/\{first name\}/gi, D.first || 'there');
+  $('main').innerHTML =
+    '<section class="hero"><div class="art">' + (r.art ? '<img src="' + esc(r.art) + '" alt="' + esc(r.title + ' by ' + r.artist) + '">' : '') + '</div><div>' +
+      '<p class="cat">' + esc(r.cat) + ' · Siteholder</p><h1>' + esc(r.title) + '</h1><p class="artist">' + esc(r.artist) + '</p>' +
+      '<div class="facts"><span>Tracks <b>' + D.tracks.length + '</b></span>' + (r.date ? '<span>Release <b>' + esc(fmtDate(r.date)) + '</b></span>' : '') + (D.deadline ? '<span>Feedback by <b>' + esc(fmtDate(D.deadline)) + '</b></span>' : '') + '</div>' +
+      '<p class="hello">' + esc(msg || hello) + '</p></div></section>' +
+    '<section class="section" aria-labelledby="h-tracks"><div class="head"><h2 class="sec-title" id="h-tracks">Listen</h2></div><ol class="tracks" id="tracks"></ol></section>' +
+    (D.streamOnly ? '' : '<section class="section" aria-labelledby="h-dl"><div class="head"><h2 class="sec-title" id="h-dl">Download</h2></div><div class="card" id="dlbox"></div></section>') +
+    '<section class="section" aria-labelledby="h-fb" id="feedback"><div class="head"><h2 class="sec-title" id="h-fb">Your feedback</h2><span class="hint">Takes about a minute</span></div><div class="card" id="fbbox"></div></section>';
+  renderTracks(); renderDownloads(); renderForm();
+}
+
+/* player */
+var audio = new Audio(), cur = -1, listened = {}, lastT = 0, sentAt = {};
+audio.preload = 'none';
+function rows() { return $('tracks').querySelectorAll('.trk'); }
+function renderTracks() {
+  $('tracks').innerHTML = D.tracks.map(function (t, i) {
+    return '<li class="trk" data-i="' + i + '"><button class="play" type="button" aria-label="Play ' + esc(full(t)) + '"' + (t.playable ? '' : ' disabled title="Not uploaded yet"') + '>' + PLAY + '</button>' +
+      '<div class="name">' + esc(t.title) + (t.mix ? ' <span class="mix">' + esc(t.mix) + '</span>' : '') + '</div><span class="time" id="tm' + i + '"></span>' +
+      '<div class="bar" aria-hidden="true"><i><b></b></i></div></li>';
+  }).join('');
+  $('tracks').addEventListener('click', function (e) {
+    var li = e.target.closest('.trk'); if (!li) return; var i = +li.dataset.i;
+    if (e.target.closest('.bar')) { if (i === cur && audio.duration) { var r = e.target.closest('.bar').getBoundingClientRect(); audio.currentTime = (e.clientX - r.left) / r.width * audio.duration; } return; }
+    var b = e.target.closest('.play'); if (!b || b.disabled) return;
+    if (i === cur) { audio.paused ? audio.play() : audio.pause(); return; }
+    report(); if (cur > -1) { rows()[cur].classList.remove('on'); setBtn(cur, false); }
+    cur = i; li.classList.add('on'); audio.src = BASE + '/stream/' + D.tracks[i].id; lastT = 0; audio.play().catch(function () {});
+  });
+}
+function setBtn(i, p) { var b = rows()[i].querySelector('.play'); b.innerHTML = p ? PAUSE : PLAY; b.setAttribute('aria-label', (p ? 'Pause ' : 'Play ') + full(D.tracks[i])); }
+audio.addEventListener('play', function () { if (cur > -1) setBtn(cur, true); });
+audio.addEventListener('pause', function () { if (cur > -1) setBtn(cur, false); report(); });
+audio.addEventListener('timeupdate', function () {
+  if (cur < 0) return;
+  var t = audio.currentTime, d = audio.duration;
+  if (t > lastT && t - lastT < 2) listened[cur] = (listened[cur] || 0) + (t - lastT);
+  lastT = t;
+  if (d) rows()[cur].querySelector('.bar b').style.width = (t / d * 100) + '%';
+  $('tm' + cur).textContent = mmss(t) + (d ? ' / ' + mmss(d) : '');
+  if ((listened[cur] || 0) >= 10 && !sentAt[cur]) report();
+});
+audio.addEventListener('ended', function () { report(); var n = cur + 1; while (n < D.tracks.length && !D.tracks[n].playable) n++; if (n < D.tracks.length) rows()[n].querySelector('.play').click(); });
+function report() {
+  if (cur < 0) return; var s = Math.round(listened[cur] || 0);
+  if (s < 10 || s - (sentAt[cur] || 0) < 15 && sentAt[cur]) return;
+  sentAt[cur] = s;
+  var body = JSON.stringify({track: D.tracks[cur].id, seconds: s});
+  if (navigator.sendBeacon) navigator.sendBeacon(BASE + '/play', new Blob([body], {type: 'application/json'}));
+  else fetch(BASE + '/play', {method: 'POST', headers: {'content-type': 'application/json'}, body: body, keepalive: true});
+}
+addEventListener('pagehide', report);
+
+/* downloads */
+function renderDownloads() {
+  var box = $('dlbox'); if (!box) return;
+  if (!D.feedback) {
+    box.innerHTML = '<div class="lock">' + LOCK + '<div><strong>Downloads unlock after feedback</strong><p class="hint">WAV and MP3 for every track. <a href="#feedback">Leave feedback below</a>.</p></div></div>';
+    return;
+  }
+  var dl = D.downloads || [];
+  box.innerHTML = '<div class="lock">' + CHECK + '<div><strong>Unlocked. Thanks for the feedback.</strong><p class="hint">Download links last ' + D.expiryDays + ' days. Come back to this page any time for fresh ones.</p></div></div>' +
+    '<ul class="dl">' + D.tracks.map(function (t) {
+      var d = dl.filter(function (x) { return x.track === t.id; })[0] || {};
+      return '<li><span>' + esc(full(t)) + '</span><span class="btns">' + (d.wav ? '<a class="btn small" href="' + esc(d.wav) + '">WAV</a>' : '') + (d.mp3 ? '<a class="btn small" href="' + esc(d.mp3) + '">MP3</a>' : '') + '</span></li>';
+    }).join('') + '</ul>';
+}
+
+/* feedback */
+function renderForm() {
+  var f = D.feedback, box = $('fbbox');
+  if (f && !box.dataset.edit) {
+    box.innerHTML = '<div class="lock">' + CHECK + '<div><strong>Feedback sent: ' + f.rating + '/5' + (f.support ? ', will support' : '') + '</strong>' +
+      (f.comment ? '<p class="hint" style="margin-top:4px">“' + esc(f.comment) + '”</p>' : '') +
+      '<p style="margin-top:10px;font-size:14px"><a href="#" id="editFb">Change my feedback</a></p></div></div>';
+    $('editFb').addEventListener('click', function (e) { e.preventDefault(); box.dataset.edit = '1'; renderForm(); });
+    return;
+  }
+  box.innerHTML = '<form id="fb" novalidate>' +
+    '<fieldset><legend>How would you rate it? <span class="req">required</span></legend><div class="stars">' + [1, 2, 3, 4, 5].map(function (n) { return '<label><input type="radio" name="rating" value="' + n + '"' + (f && f.rating === n ? ' checked' : '') + '><span aria-label="' + n + ' out of 5">' + n + '</span></label>'; }).join('') + '</div><div class="scale"><span>Not for me</span><span>Love it</span></div></fieldset>' +
+    (D.tracks.length > 1 ? '<fieldset><legend>Favourite track</legend><div class="fav">' + D.tracks.map(function (t) { return '<label><input type="radio" name="fav" value="' + t.id + '"' + (f && f.fav === t.id ? ' checked' : '') + '><span>' + esc(full(t)) + '</span></label>'; }).join('') + '</div></fieldset>' : '') +
+    '<fieldset><legend>Will you play or support it? <span class="req">required</span></legend><div class="yn"><label><input type="radio" name="support" value="yes"' + (f && f.support ? ' checked' : '') + '><span>Yes</span></label><label><input type="radio" name="support" value="no"' + (f && !f.support ? ' checked' : '') + '><span>No</span></label></div></fieldset>' +
+    '<div><label class="lbl" for="comment">Comment</label><textarea id="comment" name="comment" maxlength="2000" placeholder="Where would you play it? What stands out?">' + esc(f ? f.comment : '') + '</textarea>' +
+    '<p class="hint" style="margin-top:6px">We may quote you on social media with your name. Untick if you’d rather we didn’t.</p>' +
+    '<label style="display:flex;gap:8px;align-items:center;margin-top:8px;font-size:14px"><input type="checkbox" name="quote"' + (!f || f.quoteOk ? ' checked' : '') + '> OK to quote me</label></div>' +
+    '<p class="err" id="err" hidden></p><div><button class="btn solid" type="submit">' + (D.streamOnly ? 'Send feedback' : 'Send feedback &amp; unlock downloads') + '</button></div></form>';
+  $('fb').addEventListener('submit', function (e) {
+    e.preventDefault(); var fm = e.target, err = $('err'), btn = fm.querySelector('button[type=submit]');
+    var rating = fm.rating.value, support = fm.support.value;
+    if (!rating || !support) { err.textContent = !rating ? 'Pick a rating from 1 to 5.' : 'Let us know if you’ll play or support it.'; err.hidden = false; return; }
+    err.hidden = true; btn.disabled = true; btn.textContent = 'Sending…';
+    fetch(BASE + '/feedback', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({rating: +rating, support: support === 'yes', fav: fm.fav ? fm.fav.value : null, comment: fm.comment.value, quoteOk: fm.quote.checked})})
+      .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || 'Something went wrong'); return j; }); })
+      .then(function (j) { D = j; delete $('fbbox').dataset.edit; renderDownloads(); renderForm(); var t = $('h-dl') || $('h-fb'); t.scrollIntoView({behavior: 'smooth', block: 'start'}); })
+      .catch(function (x) { err.textContent = x.message + '. Please try again.'; err.hidden = false; btn.disabled = false; btn.textContent = 'Try again'; });
+  });
+}
+
+if (D) render(); else $('main').innerHTML = '<p>Couldn’t load this promo. Please refresh.</p>';
+</script>
+</body>
+</html>

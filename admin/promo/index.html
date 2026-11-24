@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Promo Pool · Siteholder Admin</title>
+<link rel="icon" href="/favicon.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="promo.css">
+<script src="theme.js"></script>
+<style>
+.wrap { max-width: 1240px; }
+.crumbs { font-size: 14px; color: var(--muted); }
+.crumbs a { text-decoration: none; }
+.titlebar { display: flex; flex-wrap: wrap; gap: 14px 24px; align-items: flex-end; justify-content: space-between; margin-top: 6px; }
+h1 { font-size: clamp(28px, 4vw, 40px); font-weight: 800; font-stretch: 92%; line-height: 1.05; }
+select, input[type=search] { padding: 9px 12px; border: 1.5px solid var(--line); border-radius: 2px; background: var(--surface); }
+select:focus, input[type=search]:focus { border-color: var(--ink); outline: none; }
+.camp { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; min-width: 0; max-width: 100%; }
+.camp select { min-width: 0; max-width: 100%; }
+@media (max-width: 640px) { .camp select { width: 100%; } }
+.statusline { display: flex; gap: 8px 14px; align-items: center; flex-wrap: wrap; margin-top: 8px; font-size: 14px; color: var(--muted); }
+.pill { font-family: var(--mono); font-size: 11px; text-transform: uppercase; letter-spacing: .05em; border: 1px solid var(--line); border-radius: 99px; padding: 2px 9px; color: var(--muted); }
+.pill.sent { border-color: var(--good); color: var(--good); } .pill.sending, .pill.scheduled { border-color: var(--accent); color: var(--accent); }
+.tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 22px; }
+@media (min-width: 700px) { .tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (min-width: 1100px) { .tiles { grid-template-columns: repeat(8, minmax(0, 1fr)); } }
+.tile { background: var(--surface); border: 1px solid var(--line); border-radius: 4px; padding: 14px 16px; min-width: 0; }
+.tile .k { font-family: var(--mono); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.tile .v { font-size: 30px; font-weight: 700; line-height: 1.1; margin-top: 6px; font-variant-numeric: tabular-nums; }
+.tile .s { font-size: 13px; color: var(--muted); }
+.grid3 { display: grid; gap: 16px; margin-top: 16px; grid-template-columns: 1fr; }
+@media (min-width: 900px) { .grid3 { grid-template-columns: 1fr 1fr 1fr; } }
+.gridA { display: grid; gap: 16px; margin-top: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 4px; padding: 18px 20px; min-width: 0; }
+.panel h2 { font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.panel .ph { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; margin-bottom: 14px; flex-wrap: wrap; }
+.panel .ph .muted { font-size: 12px; }
+.bars { display: grid; gap: 10px; }
+.brow { display: grid; grid-template-columns: minmax(0, 1fr) 40px; gap: 4px 10px; align-items: center; }
+.brow .lb { grid-column: 1 / 3; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.brow .tr { height: 10px; position: relative; }
+.brow .tr b { position: absolute; inset: 0 auto 0 0; background: var(--ink); border-radius: 0 4px 4px 0; min-width: 2px; }
+.brow:hover .tr b { background: var(--accent); }
+.brow .n { font-family: var(--mono); font-size: 12px; text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
+.tip { position: fixed; pointer-events: none; background: var(--ink); color: var(--on-ink); font-size: 12px; padding: 6px 9px; border-radius: 3px; z-index: 10; white-space: nowrap; }
+.filters { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.filters input[type=search] { flex: 1 1 180px; min-width: 0; }
+.scroll { overflow-x: auto; margin-top: 14px; border-top: 1px solid var(--line); }
+table { width: 100%; border-collapse: collapse; font-size: 14px; min-width: 960px; }
+th { text-align: left; font-family: var(--mono); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 500; padding: 10px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+td { padding: 10px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+td.c { text-align: center; }
+td .nm { font-weight: 600; } td .em { font-size: 12px; color: var(--muted); }
+.chip { display: inline-block; font-family: var(--mono); font-size: 10.5px; text-transform: uppercase; letter-spacing: .04em; border: 1px solid var(--line); border-radius: 99px; padding: 1px 7px; color: var(--muted); white-space: nowrap; }
+.chip.in { border-color: var(--good); color: var(--good); } .chip.out { border-color: var(--bad); color: var(--bad); }
+.yes { color: var(--good); font-weight: 600; } .no { color: var(--muted); } .bad { color: var(--bad); }
+.cm { color: var(--muted); max-width: 340px; }
+.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--ink); }
+.dot.off { background: transparent; border: 1.5px solid var(--line); }
+.count { font-size: 13px; color: var(--muted); margin-top: 10px; }
+.quotes { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; max-height: 420px; overflow: auto; }
+.quotes label { display: grid; grid-template-columns: 18px 1fr; gap: 10px; cursor: pointer; padding: 10px 12px; border: 1px solid var(--line); border-radius: 3px; }
+.quotes label:has(input:checked) { border-color: var(--ink); }
+.quotes q { font-size: 15px; } .quotes .who { display: block; font-size: 12px; color: var(--muted); margin-top: 4px; font-family: var(--mono); }
+.supp { font-size: 14px; line-height: 1.7; }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+.wb { list-style: none; margin: 0; padding: 0; font-size: 14px; }
+.wb li { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 9px 0; border-bottom: 1px solid var(--line); }
+.wb li:last-child { border-bottom: 0; }
+.wb .when { grid-column: 1 / 3; font-size: 12px; color: var(--muted); font-family: var(--mono); }
+.note { font-size: 13px; color: var(--muted); }
+.alert { border: 1px solid var(--line); border-radius: 3px; padding: 12px 14px; font-size: 14px; margin-top: 16px; display: flex; gap: 10px 16px; align-items: center; flex-wrap: wrap; justify-content: space-between; }
+.alert.bad { border-color: var(--bad); }
+.progress { height: 4px; background: var(--line); border-radius: 2px; overflow: hidden; flex: 1 1 200px; }
+.progress b { display: block; height: 100%; background: var(--ink); width: 0; transition: width .3s; }
+.drafts { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.drafts a { display: flex; justify-content: space-between; gap: 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 3px; text-decoration: none; background: var(--surface); }
+.drafts a:hover { border-color: var(--ink); }
+.empty { margin-top: 28px; }
+.toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--ink); color: var(--on-ink); padding: 12px 18px; border-radius: 3px; font-size: 14px; max-width: calc(100% - 32px); }
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap"><a href="/" aria-label="Siteholder Records"><span class="logo"></span></a><span class="tag">Admin</span></div></header>
+
+<main class="wrap">
+  <p class="crumbs"><a href="/admin/">Admin</a> / Promo pool</p>
+  <div class="titlebar">
+    <h1>Promo pool</h1>
+    <div class="camp">
+      <label class="sr" for="campaign">Campaign</label>
+      <select id="campaign" hidden></select>
+      <a class="btn small solid" href="new/">New campaign</a>
+      <a class="btn small" href="https://drive.google.com/drive/search?q=%22Siteholder%20Promo%20List%202026%22" target="_blank" rel="noopener" id="listLink">Open promo list</a>
+    </div>
+  </div>
+  <div class="statusline" id="statusline"></div>
+  <div id="banner"></div>
+  <div id="drafts"></div>
+  <div id="view"></div>
+</main>
+
+<footer class="footer"><div class="wrap"><span>Siteholder Records · Admin</span><span id="who"></span></div></footer>
+<div class="tip" id="tip" hidden></div>
+<div class="toast" id="toast" hidden role="status"></div>
+
+<script>
+var API = '/admin/api/promo';
+var $ = function (id) { return document.getElementById(id); };
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]; }); }
+function full(t) { return t ? t.title + (t.mix ? ' (' + t.mix + ')' : '') : ''; }
+function pct(a, b) { return b ? Math.round(a / b * 100) + '%' : '–'; }
+function when(s) { return s ? new Date(s).toLocaleString([], {dateStyle: 'medium', timeStyle: 'short'}) : ''; }
+var toastT;
+function toast(m, long) { var t = $('toast'); t.textContent = m; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(function () { t.hidden = true; }, long ? 7000 : 3200); }
+function api(path, opts) {
+  opts = opts || {};
+  var o = {method: opts.method || 'GET', headers: {}, credentials: 'same-origin'};
+  if (opts.json !== undefined) { o.headers['content-type'] = 'application/json'; o.body = JSON.stringify(opts.json); }
+  return fetch(API + path, o).then(function (r) {
+    if (!/json/.test(r.headers.get('content-type') || '')) throw new Error(r.status === 403 || r.redirected ? 'Your admin login has expired. Reload the page.' : 'HTTP ' + r.status);
+    return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || 'HTTP ' + r.status); return j; });
+  });
+}
+var params = new URLSearchParams(location.search), list = [], D = null, cfg = {};
+
+api('').then(function (c) {
+  cfg = c; $('who').textContent = c.dev ? 'Local test mode' : 'Signed in as ' + c.user;
+  var miss = [];
+  if (!c.brevo) miss.push('Brevo isn’t connected'); if (!c.sheet) miss.push('the promo list Sheet isn’t connected'); if (!c.postal) miss.push('no postal address for the footer');
+  if (miss.length && !c.dev) $('banner').innerHTML = '<div class="alert bad"><span>Setup isn’t finished: ' + esc(miss.join(', ')) + '. You can build drafts, but not send.</span></div>';
+  if (c.pendingSheetWrites) $('banner').insertAdjacentHTML('beforeend', '<div class="alert"><span>' + c.pendingSheetWrites + ' unsubscribe or bounce update' + (c.pendingSheetWrites === 1 ? ' is' : 's are') + ' waiting to be written to the promo list. They retry every 5 minutes.</span></div>');
+}).catch(function (e) { $('banner').innerHTML = '<div class="alert bad">' + esc(e.message) + '</div>'; });
+
+function loadList() {
+  return api('/campaigns').then(function (l) {
+    list = l;
+    var drafts = l.filter(function (c) { return c.status === 'draft'; }), real = l.filter(function (c) { return c.status !== 'draft'; });
+    $('drafts').innerHTML = drafts.length ? '<section class="panel" style="margin-top:16px"><div class="ph"><h2>Drafts</h2><span class="muted">not sent yet</span></div><ul class="drafts">' +
+      drafts.map(function (c) { return '<li><a href="new/?id=' + c.id + '"><span><b>' + esc(c.cat) + '</b> · ' + esc(c.artist + ' · ' + c.title) + '</span><span class="note">Edit →</span></a></li>'; }).join('') + '</ul></section>' : '';
+    var sel = $('campaign');
+    sel.hidden = !real.length;
+    sel.innerHTML = real.map(function (c) { return '<option value="' + c.id + '">' + esc(c.cat + ' · ' + c.artist + ' · ' + c.title) + (c.status !== 'sent' ? ' (' + c.status + ')' : '') + '</option>'; }).join('');
+    var want = +params.get('id');
+    if (want && real.some(function (c) { return c.id === want; })) sel.value = want;
+    if (real.length) show(+sel.value);
+    else { $('view').innerHTML = '<div class="empty panel"><h2>No campaigns sent yet</h2><p class="note" style="margin-top:8px">Start with <a href="new/">New campaign</a>. Feedback, plays and downloads show up here once it goes out.</p></div>'; $('statusline').innerHTML = ''; }
+  });
+}
+$('campaign').addEventListener('change', function () { history.replaceState(null, '', '?id=' + this.value); show(+this.value); });
+
+function show(id) {
+  return api('/campaigns/' + id).then(function (d) { D = d; render(); if (params.get('sending') && d.campaign.status === 'sending') { params.delete('sending'); history.replaceState(null, '', '?id=' + id); pump(); } })
+    .catch(function (e) { $('view').innerHTML = '<div class="alert bad">' + esc(e.message) + '</div>'; });
+}
+
+/* keep sending while this page is open; the server also sends every 5 minutes on its own */
+var pumping = false;
+function pump() {
+  if (pumping) return; pumping = true;
+  (function step() {
+    api('/process', {method: 'POST'}).then(function (r) {
+      return show(D.campaign.id).then(function () { if (r.remaining > 0 && D.campaign.status === 'sending') setTimeout(step, 400); else { pumping = false; if (D.campaign.status === 'sent') { toast('All sent.'); var o = $('campaign').selectedOptions[0]; if (o) o.textContent = o.textContent.replace(/ \((sending|scheduled)\)$/, ''); } } });
+    }).catch(function (e) { pumping = false; toast(e.message + ' It will keep trying every 5 minutes.', true); });
+  })();
+}
+
+function bars(items, unit) {
+  var max = Math.max.apply(null, items.map(function (x) { return x.v; }).concat([1]));
+  return items.map(function (x) { return '<div class="brow" data-tip="' + esc(x.l + ': ' + x.v + ' ' + unit) + '"><span class="lb">' + esc(x.l) + '</span><span class="tr"><b style="width:' + (x.v / max * 100) + '%"></b></span><span class="n">' + x.v + '</span></div>'; }).join('');
+}
+
+function render() {
+  var c = D.campaign, r = D.release, T = D.tracks, S = D.sends;
+  var tr = function (id) { return T.filter(function (t) { return t.id === id; })[0]; };
+  var cnt = function (f) { return S.filter(f).length; };
+  var sent = cnt(function (s) { return ['sent', 'bounced'].indexOf(s.status) >= 0; }), queued = cnt(function (s) { return s.status === 'queued' || s.status === 'sending'; }),
+      failed = cnt(function (s) { return s.status === 'failed'; }), bounced = cnt(function (s) { return s.status === 'bounced'; }), skipped = cnt(function (s) { return s.status === 'skipped'; });
+  var opened = cnt(function (s) { return s.opened_at || s.visited_at; }), played = cnt(function (s) { return s.plays.length; }), fb = S.filter(function (s) { return s.rating; }),
+      dl = cnt(function (s) { return s.downloads > 0; }), unsub = cnt(function (s) { return s.unsubscribed_at; }), supp = fb.filter(function (s) { return s.support; });
+  var avg = fb.length ? (fb.reduce(function (a, s) { return a + s.rating; }, 0) / fb.length).toFixed(1) : '–';
+
+  $('statusline').innerHTML = '<span class="pill ' + c.status + '">' + c.status + '</span><span>' +
+    (c.status === 'scheduled' ? 'Goes out ' + esc(when(c.scheduled_at)) + ' to ' + S.length + ' opted-in people' :
+     c.status === 'sending' ? 'Sending: ' + sent + ' of ' + (sent + queued) + ' sent' :
+     'Sent ' + esc(when(c.sent_at)) + ' to the people marked Opted In on the promo list') + '</span>' +
+    (c.status === 'scheduled' ? '<button class="btn small" id="cancelBtn" type="button">Cancel and edit</button>' : '') +
+    (failed ? '<button class="btn small" id="retryBtn" type="button">Retry ' + failed + ' failed</button>' : '') +
+    (c.status === 'sending' && !pumping ? '<button class="btn small" id="pumpBtn" type="button">Keep sending now</button>' : '');
+
+  var prog = c.status === 'sending' ? '<div class="alert"><span>Sending ' + sent + ' of ' + (sent + queued) + '…</span><span class="progress"><b style="width:' + pct(sent, sent + queued) + '"></b></span></div>' : '';
+
+  var tiles = [
+    ['Sent', sent, (bounced ? bounced + ' bounced' : '0 bounced') + (skipped ? ' · ' + skipped + ' skipped' : '') + (failed ? ' · ' + failed + ' failed' : '')], ['Opened', opened, pct(opened, sent)],
+    ['Played', played, pct(played, sent)], ['Feedback', fb.length, pct(fb.length, opened) + ' of opens'], ['Avg rating', avg, 'out of 5'],
+    ['Will support', supp.length, 'of ' + fb.length + ' replies'], ['Downloads', dl, 'people'], ['Unsubscribed', unsub, 'marked Opted Out']
+  ];
+
+  var qs = fb.filter(function (s) { return s.comment && s.rating >= 4 && s.quote_ok; });
+  var changes = S.filter(function (s) { return s.unsubscribed_at || s.status === 'bounced'; });
+
+  $('view').innerHTML = prog +
+    '<section class="tiles" aria-label="Campaign totals">' + tiles.map(function (t) { return '<div class="tile"><div class="k">' + t[0] + '</div><div class="v">' + t[1] + '</div><div class="s">' + (t[2] || '&nbsp;') + '</div></div>'; }).join('') + '</section>' +
+    '<div class="grid3">' +
+      '<section class="panel"><div class="ph"><h2>Plays per track</h2><span class="muted">listened 10+ seconds</span></div><div class="bars">' + bars(T.map(function (t) { return {l: full(t), v: cnt(function (s) { return s.plays.indexOf(t.id) >= 0; })}; }), 'listeners') + '</div></section>' +
+      '<section class="panel"><div class="ph"><h2>Favourite track</h2><span class="muted">from feedback</span></div><div class="bars">' + bars(T.map(function (t) { return {l: full(t), v: fb.filter(function (s) { return s.fav_track_id === t.id; }).length}; }), 'picked it') + '</div></section>' +
+      '<section class="panel"><div class="ph"><h2>Ratings</h2><span class="muted">responses</span></div><div class="bars">' + bars([5, 4, 3, 2, 1].map(function (n) { return {l: n + ' / 5', v: fb.filter(function (s) { return s.rating === n; }).length}; }), 'responses') + '</div></section>' +
+    '</div>' +
+    '<div class="gridA">' +
+      '<section class="panel"><div class="ph"><h2>Quotes for social</h2><span class="muted">rated 4+ and OK to quote</span></div>' +
+        (qs.length ? '<ul class="quotes" id="quotes">' + qs.map(function (s, i) { return '<li><label><input type="checkbox" value="' + i + '"' + (i < 3 ? ' checked' : '') + '><span><q>' + esc(s.comment) + '</q><span class="who">' + esc(s.first_name || s.email) + ' · ' + s.rating + '/5</span></span></label></li>'; }).join('') + '</ul>' +
+        '<div class="actions"><button class="btn small solid" id="copyQ" type="button">Copy selected quotes</button></div><p class="note" style="margin-top:8px">Quotes use first names. Add a surname or DJ name when you post.</p>' : '<p class="note">None yet.</p>') + '</section>' +
+      '<section class="panel"><div class="ph"><h2>Supported by</h2><span class="muted">' + supp.length + ' said yes</span></div>' +
+        '<p class="supp" id="supp">' + (supp.length ? esc(supp.map(function (s) { return s.first_name || s.email; }).join(' · ')) : '<span class="note">No one yet.</span>') + '</p>' +
+        '<div class="actions">' + (supp.length ? '<button class="btn small solid" id="copyS" type="button">Copy list</button>' : '') + '<a class="btn small" href="' + API + '/campaigns/' + c.id + '/csv">Export feedback (CSV)</a></div></section>' +
+      '<section class="panel"><div class="ph"><h2>Written to the promo list</h2><span class="muted">column D</span></div><ul class="wb">' +
+        (changes.length ? changes.map(function (s) { var b = s.status === 'bounced'; return '<li><span><b>' + esc(s.first_name || s.email) + '</b></span><span class="chip out">' + (b ? 'Bounced' : 'Opted Out') + '</span><span class="when">' + (b ? 'Address bounced' : 'Unsubscribed · ' + esc(when(s.unsubscribed_at))) + '</span></li>'; }).join('') : '<li><span class="note">No changes from this campaign.</span></li>') +
+        '</ul><p class="note" style="margin-top:10px">Unsubscribes become <b>Opted Out</b> and bounces become <b>Bounced</b> in the Sheet, so the next send skips them. Nothing else in the Sheet is changed.</p></section>' +
+    '</div>' +
+    '<section class="panel" style="margin-top:16px" aria-labelledby="h-rec"><div class="ph"><h2 id="h-rec">Recipients</h2><span class="muted">everyone who was Opted In when it was sent</span></div>' +
+      '<div class="filters"><label class="sr" for="q">Search</label><input type="search" id="q" placeholder="Search name or email"><label class="sr" for="st">Show</label>' +
+      '<select id="st"><option value="">Everyone</option><option value="fb">Left feedback</option><option value="nofb">Opened, no feedback yet</option><option value="unopened">Not opened</option><option value="out">Unsubscribed or bounced</option><option value="problem">Failed or skipped</option></select></div>' +
+      '<div class="scroll"><table><thead><tr><th>Recipient</th><th>Promo list</th><th>Email</th><th>Opened</th><th>Played</th><th>Rating</th><th>Favourite</th><th>Support</th><th>Downloaded</th><th>Comment</th></tr></thead><tbody id="rows"></tbody></table></div><p class="count" id="count"></p></section>';
+
+  table();
+  $('q').addEventListener('input', table); $('st').addEventListener('input', table);
+  if ($('copyQ')) $('copyQ').addEventListener('click', function () {
+    var pick = [].map.call(document.querySelectorAll('#quotes input:checked'), function (x) { var s = qs[+x.value]; return '“' + s.comment + '” ' + (s.first_name || ''); });
+    if (!pick.length) return toast('Tick at least one quote first.');
+    copy(pick.join('\n\n'), 'Copied ' + pick.length + ' quote' + (pick.length > 1 ? 's' : '') + '.');
+  });
+  if ($('copyS')) $('copyS').addEventListener('click', function () { copy('Supported by: ' + $('supp').textContent, 'Copied the "Supported by" list.'); });
+  if ($('cancelBtn')) $('cancelBtn').addEventListener('click', function () { if (!confirm('Cancel the scheduled send and go back to editing?')) return; api('/campaigns/' + c.id + '/cancel', {method: 'POST'}).then(function () { location.href = 'new/?id=' + c.id; }, function (e) { toast(e.message, true); }); });
+  if ($('retryBtn')) $('retryBtn').addEventListener('click', function () { api('/campaigns/' + c.id + '/retry', {method: 'POST'}).then(function () { return show(c.id); }).then(pump, function (e) { toast(e.message, true); }); });
+  if ($('pumpBtn')) $('pumpBtn').addEventListener('click', pump);
+
+  function table() {
+    var q = $('q').value.toLowerCase(), st = $('st').value;
+    var rows = S.filter(function (s) {
+      if (q && (s.first_name + ' ' + s.email).toLowerCase().indexOf(q) < 0) return false;
+      if (st === 'fb' && !s.rating) return false;
+      if (st === 'nofb' && !((s.opened_at || s.visited_at) && !s.rating)) return false;
+      if (st === 'unopened' && (s.opened_at || s.visited_at || s.status !== 'sent')) return false;
+      if (st === 'out' && !(s.unsubscribed_at || s.status === 'bounced')) return false;
+      if (st === 'problem' && ['failed', 'skipped'].indexOf(s.status) < 0) return false;
+      return true;
+    });
+    var score = function (s) { return s.rating ? s.rating + 10 : s.unsubscribed_at ? -1 : (s.opened_at || s.visited_at) ? 5 : 0; };
+    rows.sort(function (a, b) { return score(b) - score(a); });
+    var dot = function (v, l) { return '<span class="dot' + (v ? '' : ' off') + '" role="img" aria-label="' + (v ? l : 'no') + '"></span>'; };
+    var mailState = function (s) { return s.status === 'sent' ? (s.delivered_at ? 'Delivered' : 'Sent') : s.status === 'bounced' ? '<span class="bad">Bounced</span>' : s.status === 'failed' ? '<span class="bad" title="' + esc(s.error) + '">Failed</span>' : s.status === 'skipped' ? '<span class="note" title="' + esc(s.error) + '">Skipped</span>' : '<span class="note">Queued</span>'; };
+    var list = function (s) { var st = s.sheet_status || ''; return st ? '<span class="chip ' + (/opted in/i.test(st) ? 'in' : /out|bounc/i.test(st) ? 'out' : '') + '">' + esc(st) + '</span>' : ''; };
+    $('rows').innerHTML = rows.map(function (s) {
+      return '<tr><td><div class="nm">' + esc(s.first_name || '—') + '</div><div class="em">' + esc(s.email) + '</div></td><td>' + list(s) + '</td><td>' + mailState(s) + '</td>' +
+        '<td class="c">' + dot(s.opened_at || s.visited_at, 'opened') + '</td><td class="c">' + dot(s.plays.length, 'played') + '</td>' +
+        '<td class="mono">' + (s.rating ? s.rating + '/5' : '') + '</td><td>' + (s.rating ? esc(full(tr(s.fav_track_id))) : '') + '</td>' +
+        '<td>' + (s.rating ? (s.support ? '<span class="yes">Yes</span>' : '<span class="no">No</span>') : '') + '</td>' +
+        '<td class="c">' + (s.rating ? dot(s.downloads, 'downloaded') : '') + '</td>' +
+        '<td class="cm">' + (s.unsubscribed_at ? 'Unsubscribed ' + esc(when(s.unsubscribed_at)) : esc(s.comment || '')) + '</td></tr>';
+    }).join('') || '<tr><td colspan="10" class="note">No one matches.</td></tr>';
+    $('count').textContent = 'Showing ' + rows.length + ' of ' + S.length + ' recipients';
+  }
+}
+
+function copy(text, msg) { (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(function () { toast(msg); }, function () { toast('Copy failed. Select the text and copy it by hand.'); }); }
+var tip = $('tip');
+document.addEventListener('mousemove', function (e) {
+  var b = e.target.closest && e.target.closest('[data-tip]');
+  if (!b) { tip.hidden = true; return; }
+  tip.textContent = b.dataset.tip; tip.hidden = false;
+  tip.style.left = Math.min(e.clientX + 14, innerWidth - tip.offsetWidth - 8) + 'px'; tip.style.top = (e.clientY + 16) + 'px';
+});
+loadList().catch(function (e) { $('view').innerHTML = '<div class="alert bad">' + esc(e.message) + '</div>'; });
+</script>
+</body>
+</html>

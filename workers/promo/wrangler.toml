@@ -1,0 +1,37 @@
+# Siteholder promo pool Worker. Deploy from this folder with: npx wrangler deploy
+name = "siteholder-promo"
+main = "src/index.js"
+compatibility_date = "2025-09-01"
+workers_dev = false
+
+routes = [
+  { pattern = "siteholderrecords.com/promo/*", zone_name = "siteholderrecords.com" },
+  { pattern = "siteholderrecords.com/admin/api/promo*", zone_name = "siteholderrecords.com" }
+]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "siteholder-promo"
+database_id = "SET-AFTER-CREATING-THE-DATABASE"
+
+# Private bucket, separate from the public audio bucket and from Brian's personal media.
+[[r2_buckets]]
+binding = "PROMO"
+bucket_name = "siteholder-promo"
+
+# Every 5 minutes: start scheduled campaigns, send queued emails, retry Sheet updates.
+[triggers]
+crons = ["*/5 * * * *"]
+
+[vars]
+SITE = "https://siteholderrecords.com"
+FROM_EMAIL = "info@siteholderrecords.com"
+FROM_NAME = "Siteholder Records"
+
+[[rules]]
+type = "Text"
+globs = ["**/*.html"]
+fallthrough = true
+
+# Secrets (set with: npx wrangler secret put NAME), never in this repo:
+#   BREVO_KEY, SHEET_URL, SHEET_SECRET, LINK_SECRET, HOOK_SECRET, POSTAL_ADDRESS
