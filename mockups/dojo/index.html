@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Dojostudio Promos · Mock-up</title>
+<link rel="icon" href="/favicon.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="mock.css">
+<script src="theme.js"></script>
+<style>
+.wrap { max-width: 1180px; }
+h1 { font-size: clamp(32px, 6vw, 52px); font-weight: 800; font-stretch: 92%; line-height: 1.02; margin-top: 8px; }
+.lede { font-size: 18px; color: var(--muted); margin-top: 12px; max-width: 680px; }
+.part { margin-top: 48px; }
+.part > h2 { display: flex; gap: 12px; align-items: baseline; font-size: 22px; font-weight: 700; }
+.part > h2 .n { font-family: var(--mono); font-size: 13px; color: var(--accent); }
+.part > p.why { color: var(--muted); margin-top: 6px; max-width: 680px; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 4px; padding: clamp(18px, 3vw, 26px); margin-top: 18px; }
+
+/* label switch, as it would sit at the top of New campaign */
+.seg { display: inline-flex; border: 1.5px solid var(--ink); border-radius: 2px; overflow: hidden; }
+.seg button { border: 0; background: transparent; padding: 10px 18px; font-weight: 700; font-size: 15px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--on-ink); }
+.facts { display: grid; gap: 0; margin-top: 18px; border-top: 1px solid var(--line); }
+.facts div { display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 2px 16px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
+.facts .v { overflow-wrap: anywhere; }
+@media (max-width: 560px) { .facts div { grid-template-columns: minmax(0, 1fr); } }
+.facts dt, .facts .k { color: var(--muted); }
+.facts .v b { font-weight: 600; }
+.counts { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin-top: 16px; }
+.counts div { padding: 10px 12px; border: 1px solid var(--line); border-radius: 3px; }
+.counts div.go { border-color: var(--ink); }
+.counts b { display: block; font-size: 24px; line-height: 1.1; }
+.counts span { display: block; font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+/* side-by-side phone frames */
+.frames { display: grid; gap: 28px; margin-top: 18px; grid-template-columns: 1fr; justify-items: center; }
+@media (min-width: 900px) { .frames { grid-template-columns: 1fr 1fr; align-items: start; } }
+.phone { width: 100%; max-width: 390px; border: 1px solid var(--line); border-radius: 28px; padding: 14px 10px; background: var(--surface); box-shadow: 0 10px 30px var(--vshadow); }
+.phone .cap { font-family: var(--mono); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); text-align: center; margin-bottom: 10px; }
+.screen { border-radius: 18px; overflow: hidden; }
+
+/* the Dojostudio email (always light, like mail apps) */
+.mailhdr { background: #fff; color: #0e0f11; padding: 12px 16px; border-bottom: 1px solid #e3e4e6; font: 13px/1.45 Helvetica, Arial, sans-serif; }
+.mailhdr b { font-size: 15px; display: block; margin-bottom: 2px; }
+.mail { background: #f4f4f2; padding: 14px 10px; }
+.mail .card { background: #fff; border: 1px solid #dcdcd8; border-radius: 4px; padding: 26px 22px 22px; color: #111; font-family: Helvetica, Arial, sans-serif; }
+.wm { display: block; text-align: center; font: 800 15px/1 var(--display); letter-spacing: .34em; color: #111; }
+.wm.ph::after { content: "LOGO HERE"; display: block; font: 500 9px var(--mono); letter-spacing: .08em; color: #a3a39c; margin-top: 6px; }
+.mail .art, .page .art { display: block; width: 190px; height: 190px; margin: 20px auto 0; border-radius: 2px; }
+.mail .cat { text-align: center; margin-top: 18px; font: 500 11px Menlo, Consolas, monospace; letter-spacing: .08em; color: #6b6b64; }
+.mail h3 { text-align: center; font-size: 23px; line-height: 1.15; margin-top: 6px; }
+.mail .by { text-align: center; font-weight: 600; font-size: 16px; margin-top: 3px; }
+.mail p.body { margin-top: 18px; font-size: 14px; line-height: 1.55; }
+.mail .cta { display: block; width: max-content; margin: 20px auto 0; background: #111; color: #fff; padding: 12px 24px; font-weight: 700; font-size: 14px; text-decoration: none; border-radius: 1px; }
+.mail .plain { text-align: center; font-size: 11px; color: #6b6b64; margin-top: 12px; line-height: 1.5; }
+.mail .plain span { font-family: Menlo, Consolas, monospace; color: #111; word-break: break-all; }
+.mail .foot { margin-top: 22px; font-size: 11px; color: #6b6b64; text-align: center; line-height: 1.6; }
+.mail .foot u { text-decoration: underline; }
+
+/* the Dojostudio promo page (dark by default; experimental label) */
+.page { background: #0b0b0a; color: #ecece6; font-family: var(--display); padding-bottom: 18px; }
+.page .bar { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; border-bottom: 1px solid #262622; }
+.page .bar .wm { color: #ecece6; font-size: 13px; text-align: left; }
+.page .bar .wm.ph::after { color: #6f6f66; }
+.page .bar .t { font: 500 10px var(--mono); letter-spacing: .08em; color: #8f8f86; text-transform: uppercase; }
+.page .hero { padding: 0 16px; }
+.page .cat { font: 500 11px var(--mono); letter-spacing: .06em; color: #c9c9bd; margin-top: 18px; }
+.page h3 { font-size: 30px; font-weight: 800; font-stretch: 90%; line-height: 1.02; margin-top: 4px; }
+.page .by { font-size: 17px; font-weight: 600; margin-top: 4px; }
+.page .hello { margin: 14px 0 0; padding: 10px 12px; border-left: 2px solid #ecece6; background: #151513; font-size: 13px; }
+.page .h { font: 700 11px var(--display); letter-spacing: .1em; text-transform: uppercase; margin: 22px 16px 8px; }
+.page ol { list-style: none; margin: 0 16px; padding: 0; border-top: 1px solid #262622; }
+.page li { display: flex; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid #262622; font-size: 14px; font-weight: 600; }
+.page li i { width: 32px; height: 32px; border: 1.5px solid #ecece6; border-radius: 50%; display: grid; place-items: center; flex: none; font-style: normal; font-size: 11px; }
+.page li span { color: #8f8f86; font-weight: 400; }
+.page .lockbox { margin: 0 16px; padding: 12px; border: 1px solid #262622; font-size: 13px; color: #c9c9bd; }
+.page .foot { margin: 18px 16px 0; font-size: 10.5px; color: #8f8f86; line-height: 1.5; }
+
+.list { margin: 10px 0 0 20px; color: var(--muted); }
+.list li { margin-top: 6px; }
+.list b { color: var(--ink); font-weight: 600; }
+.ask { border: 1px solid var(--accent); border-radius: 4px; padding: 16px 18px; margin-top: 18px; }
+.ask h3 { font-size: 16px; }
+</style>
+</head>
+<body>
+<div class="wrap mockbar"><span>MOCK-UP · Dojostudio promos in the Siteholder promo pool · sample release, placeholder logo · nothing here sends anything</span></div>
+<main class="wrap">
+  <p class="eyebrow">Siteholder Records · Promo pool</p>
+  <h1>Dojostudio promos</h1>
+  <p class="lede">Billy sends Dojostudio releases from the same promo pool, to the same opted-in people, from info@siteholderrecords.com. Each campaign picks a label, and the label decides the branding, the opt-in column and what an unsubscribe changes.</p>
+
+  <section class="part" aria-labelledby="p1">
+    <h2 id="p1"><span class="n">01</span>Pick the label</h2>
+    <p class="why">A new first step on the New campaign page. Try the switch.</p>
+    <div class="panel">
+      <div class="seg" role="group" aria-label="Label"><button type="button" data-l="sh" aria-pressed="false">Siteholder</button><button type="button" data-l="dj" aria-pressed="true">Dojostudio</button></div>
+      <div class="facts" id="facts"></div>
+      <div class="counts" id="counts"></div>
+    </div>
+  </section>
+
+  <section class="part" aria-labelledby="p2">
+    <h2 id="p2"><span class="n">02</span>What a DJ sees</h2>
+    <p class="why">The email and the private promo page for a Dojostudio release. Black and white with the logo on top, until Billy's logo and colours go in.</p>
+    <div class="frames">
+      <div class="phone"><p class="cap">The email</p><div class="screen">
+        <div class="mailhdr"><b>Promo: Sample Artist · Untitled Study [DOJO001]</b>From: <strong>Dojostudio</strong> &lt;info@siteholderrecords.com&gt;</div>
+        <div class="mail"><div class="card">
+          <span class="wm ph">DOJOSTUDIO</span>
+          <svg class="art" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" fill="#111"/><g fill="none" stroke="#ecece6" stroke-width=".6"><circle cx="50" cy="50" r="34"/><circle cx="50" cy="50" r="26"/><circle cx="50" cy="50" r="18"/><circle cx="50" cy="50" r="10"/><path d="M8 50h84M50 8v84" opacity=".35"/></g></svg>
+          <p class="cat">DOJO001 · DOJOSTUDIO</p>
+          <h3>Untitled Study</h3>
+          <p class="by">Sample Artist</p>
+          <p class="body">Hi Alex,<br><br>New from Dojostudio, Billy's experimental label. Your private link has every track to stream. Leave a quick rating and the WAVs and MP3s are yours to download.<br><br>Billy</p>
+          <a class="cta" href="#" onclick="return false">Listen &amp; download</a>
+          <p class="plain">Button not opening? Tap or copy your private link:<br><span>siteholderrecords.com/promo/…</span></p>
+          <p class="foot">This link is just for you. Please don't forward it.<br>You're getting this because you opted in to Dojostudio promos.<br><u>Unsubscribe from Dojostudio</u> · Sent by Siteholder Records for Dojostudio<br>Siteholder Records' postal address</p>
+        </div></div>
+      </div></div>
+      <div class="phone"><p class="cap">The private promo page</p><div class="screen">
+        <div class="page">
+          <div class="bar"><span class="wm ph">DOJOSTUDIO</span><span class="t">Promo · Private link</span></div>
+          <div class="hero">
+            <svg class="art" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" fill="#1b1b19"/><g fill="none" stroke="#ecece6" stroke-width=".6"><circle cx="50" cy="50" r="34"/><circle cx="50" cy="50" r="26"/><circle cx="50" cy="50" r="18"/><circle cx="50" cy="50" r="10"/><path d="M8 50h84M50 8v84" opacity=".35"/></g></svg>
+            <p class="cat">DOJO001 · DOJOSTUDIO</p>
+            <h3>Untitled Study</h3>
+            <p class="by">Sample Artist</p>
+            <p class="hello">Hi Alex, this link is just for you.</p>
+          </div>
+          <p class="h">Listen</p>
+          <ol><li><i>▶</i>Untitled Study <span>Part I</span></li><li><i>▶</i>Untitled Study <span>Part II</span></li><li><i>▶</i>Drift <span>Reprise</span></li></ol>
+          <p class="h">Download</p>
+          <div class="lockbox">Downloads unlock after feedback. WAV and MP3 for every track.</div>
+          <p class="h">Your feedback</p>
+          <div class="lockbox">Rating 1–5, favourite track, will you play or support it, comment. Same as Siteholder.</div>
+          <p class="foot">Dojostudio · promos sent by Siteholder Records · Stop receiving Dojostudio promos</p>
+        </div>
+      </div></div>
+    </div>
+  </section>
+
+  <section class="part" aria-labelledby="p3">
+    <h2 id="p3"><span class="n">03</span>What stays separate</h2>
+    <ul class="list">
+      <li><b>Opt-ins:</b> Siteholder campaigns go to column D = Opted In, Dojostudio campaigns to column H = Opted In. Right now all 11 are in both.</li>
+      <li><b>Unsubscribes:</b> unsubscribing from a Dojostudio email sets only column H to Opted Out, so that person still gets Siteholder promos. And the other way round.</li>
+      <li><b>Bounces:</b> a dead address is dead for both labels, so a bounce marks both D and H as Bounced.</li>
+      <li><b>Dashboard:</b> one dashboard, each campaign shows its label. Quotes and "Supported by" lists stay per campaign.</li>
+      <li><b>Access:</b> Billy logs in to /admin with his own email once it's added to the Cloudflare login rule.</li>
+    </ul>
+    <div class="ask"><h3>Needed from Billy</h3>
+      <ul class="list"><li>The Dojostudio logo as a PNG, ideally on a transparent background.</li><li>How the sender name should read: "Dojostudio" (shown above) or "Dojostudio via Siteholder".</li><li>Any colour he wants for buttons and accents, or keep it black and white.</li><li>A catalog number format, e.g. DOJO001.</li></ul>
+    </div>
+  </section>
+</main>
+<footer class="footer" style="margin-top:56px"><div class="wrap"><span>Siteholder Records</span><span>Mock-up, November 2026</span></div></footer>
+
+<script>
+var L = {
+  sh: {facts: [['Sender', '<b>Siteholder Records</b> &lt;info@siteholderrecords.com&gt;'], ['Branding', 'Siteholder logo and colours'], ['Goes to', 'Column <b>D</b> = Opted In on the promo list'], ['Unsubscribe', 'Marks column <b>D</b> Opted Out'], ['Release menu', 'Siteholder catalog, or a new release']], n: 11, col: 'D'},
+  dj: {facts: [['Sender', '<b>Dojostudio</b> &lt;info@siteholderrecords.com&gt;'], ['Branding', 'Dojostudio logo, black and white'], ['Goes to', 'Column <b>H</b> = Opted In on the promo list'], ['Unsubscribe', 'Marks column <b>H</b> Opted Out (Siteholder unaffected)'], ['Release menu', 'New release (Dojostudio has no catalog on the site yet)']], n: 11, col: 'H'}
+};
+function show(k) {
+  document.querySelectorAll('.seg button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.l === k); });
+  document.getElementById('facts').innerHTML = L[k].facts.map(function (f) { return '<div><span class="k">' + f[0] + '</span><span class="v">' + f[1] + '</span></div>'; }).join('');
+  document.getElementById('counts').innerHTML = '<div class="go"><b>' + L[k].n + '</b><span>will get it (column ' + L[k].col + ')</span></div><div><b>135</b><span>everyone else on the list: skipped</span></div>';
+}
+document.querySelectorAll('.seg button').forEach(function (b) { b.addEventListener('click', function () { show(b.dataset.l); }); });
+show('dj');
+</script>
+</body>
+</html>
