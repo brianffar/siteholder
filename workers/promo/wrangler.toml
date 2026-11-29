@@ -12,7 +12,7 @@ routes = [
 [[d1_databases]]
 binding = "DB"
 database_name = "siteholder-promo"
-database_id = "SET-AFTER-CREATING-THE-DATABASE"
+database_id = "707a75e9-4de6-42dc-932a-68cef12c9581"
 
 # Private bucket, separate from the public audio bucket and from Brian's personal media.
 [[r2_buckets]]
