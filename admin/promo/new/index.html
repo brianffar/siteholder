@@ -391,8 +391,14 @@ $('drop').addEventListener('click', function () { $('files').click(); });
 $('drop').addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('files').click(); } });
 $('files').addEventListener('change', function () { matchFiles(this.files); this.value = ''; });
 dropZone($('drop'), matchFiles);
-function norm(s) { return String(s).toLowerCase().replace(/\.(wav|mp3|aiff?)$/, '').replace(/^\s*(\d+|[ab]\d)\s*[-_.)\s]+/, '').replace(/[^a-z0-9]+/g, ' ').trim(); }
-function score(a, b) { var A = norm(a).split(' '), B = norm(b).split(' ').filter(Boolean), hit = 0; B.forEach(function (w) { if (A.indexOf(w) >= 0) hit++; }); return B.length ? hit / B.length : 0; }
+function norm(s) { return String(s).replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase().replace(/\.(wav|mp3|aiff?)$/, '').replace(/^\s*(\d+|[ab]\d)\s*[-_.)\s]+/, '').replace(/[^a-z0-9]+/g, ' ').trim(); }
+/* compare only the track part of a file name (after the last " - "), so album names like "(w- Akufen Remix)" don't confuse it */
+function score(fileName, trackName) {
+  var A = norm(full(nameFromFile(fileName))).split(' ').filter(Boolean), B = norm(trackName).split(' ').filter(Boolean), hit = 0;
+  B.forEach(function (w) { if (A.indexOf(w) >= 0) hit++; });
+  var union = A.length + B.length - hit;
+  return B.length && union ? (hit / B.length + hit / union) / 2 : 0;   /* how much of the track name is in the file, balanced against extra words */
+}
 function nameFromFile(n) {
   var base = n.replace(/\.(wav|mp3|aiff?)$/i, '').replace(/^\s*(\d+|[ab]\d)\s*[-_.)\s]+/i, '').replace(/_/g, ' ').trim();
   var parts = base.split(' - '); base = parts[parts.length - 1].trim();
