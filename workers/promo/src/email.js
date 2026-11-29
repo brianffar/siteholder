@@ -36,7 +36,8 @@ ${o.art ? `<tr><td style="padding:20px 32px 0;text-align:center"><img src="${esc
 ${r.release_date ? `<p style="margin:4px 0 0;font-size:13px;color:#5b5f66">Out ${esc(fmtDate(r.release_date))}</p>` : ''}
 </td></tr>
 <tr><td style="padding:24px 32px 0;font:15px/1.55 Helvetica,Arial,sans-serif;color:#0e0f11">${paras}</td></tr>
-<tr><td style="padding:10px 32px 0;text-align:center"><a href="${esc(o.link)}" style="display:inline-block;background:#0e0f11;color:#ffffff;font:700 15px Helvetica,Arial,sans-serif;text-decoration:none;padding:14px 30px;border-radius:2px">${cta}</a>${deadline}</td></tr>
+<tr><td style="padding:10px 32px 0;text-align:center"><a href="${esc(o.link)}" style="display:inline-block;background:#0e0f11;color:#ffffff;font:700 15px Helvetica,Arial,sans-serif;text-decoration:none;padding:14px 30px;border-radius:2px">${cta}</a>${deadline}
+<p style="margin:14px 0 0;font:12px/1.5 Helvetica,Arial,sans-serif;color:#5b5f66">Button not opening? Tap or copy your private link:<br><span style="font:12px Menlo,Consolas,monospace;color:#0e0f11;word-break:break-all">${esc(o.link)}</span></p></td></tr>
 <tr><td style="padding:24px 32px 0"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-top:1px solid #d8dadd;font-family:Helvetica,Arial,sans-serif">${rows}</table></td></tr>
 <tr><td style="padding:26px 32px 30px;font:12px/1.6 Helvetica,Arial,sans-serif;color:#5b5f66;text-align:center">
 This link is just for you. Please don't forward it.<br>
