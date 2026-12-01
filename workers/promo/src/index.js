@@ -706,14 +706,31 @@ async function processOptin(env, limit) {
   return { sent, skipped, failed };
 }
 
+/* Siteholder-branded page for the opt-in taps: site logo, fonts and colours, light or dark like the site. */
+function shPage(title, inner) {
+  return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>' + esc(title) + ' · Siteholder Records</title>' +
+    '<link rel="icon" href="/favicon.ico"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>' +
+    '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&display=swap">' +
+    '<style>:root{--bg:#f2f3f4;--surface:#fff;--ink:#0e0f11;--muted:#5b5f66;--line:#d8dadd;--accent:#2536ff;--on-ink:#fff}' +
+    '@media(prefers-color-scheme:dark){:root{--bg:#0e0f11;--surface:#17181b;--ink:#f1f2f3;--muted:#9b9fa7;--line:#2b2d32;--accent:#8a95ff;--on-ink:#0e0f11}}' +
+    '*{box-sizing:border-box}body{margin:0;min-height:100vh;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,"Helvetica Neue",Arial,sans-serif}' +
+    'header{border-bottom:1px solid var(--line);padding:16px 20px}header a{display:block;width:max-content}.logo{display:block;height:40px;aspect-ratio:480/272;background-color:var(--ink);-webkit-mask:url(/tools/logo.png) no-repeat center/contain;mask:url(/tools/logo.png) no-repeat center/contain}' +
+    'main{flex:1;width:100%;max-width:520px;margin:0 auto;padding:48px 20px 64px}.tick{width:48px;height:48px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-size:24px;margin-bottom:18px}' +
+    'h1{font-size:clamp(32px,8vw,44px);font-weight:800;font-stretch:90%;line-height:1.02;margin:0}p{color:var(--muted);font-size:17px;margin:14px 0 0}a{color:var(--accent)}' +
+    'form{margin-top:28px}.btn{display:block;width:100%;font:700 17px Archivo,"Helvetica Neue",Arial,sans-serif;padding:16px 20px;border:0;background:var(--ink);color:var(--on-ink);border-radius:2px;cursor:pointer}.btn:hover{background:var(--accent);color:#fff}' +
+    'footer{border-top:1px solid var(--line);padding:16px 20px;font-size:13px;color:var(--muted)}footer a{color:inherit}</style></head>' +
+    '<body><header><a href="/" aria-label="Siteholder Records"><span class="logo"></span></a></header><main>' + inner + '</main>' +
+    '<footer><a href="/">siteholderrecords.com</a></footer></body></html>';
+}
+
 async function optinAnswer(req, env, ctx, token, ans) {
   const o = await one(env, 'SELECT * FROM optin_sends WHERE token=?', token);
   const from = esc(env.FROM_EMAIL || 'info@siteholderrecords.com');
-  if (!o) return page(notice('Link not found', 'This link doesn’t exist. Write to ' + from + ' and we’ll sort it out.'), 404);
+  if (!o) return page(shPage('Link not found', '<h1>Link not found</h1><p>This link doesn’t exist. Write to ' + from + ' and we’ll sort it out.</p>'), 404);
   const yes = ans === 'yes', a = yes ? 'in' : 'out', hi = o.first_name ? esc(o.first_name) : '';
   const done = () => page(yes
-    ? notice('You’re on the list.', 'Thanks' + (hi ? ', ' + hi : '') + '. New Siteholder promos will come to this address, each with a private link to stream and download.<br><br>While you wait, the full catalog is at <a href="' + site(env) + '">siteholderrecords.com</a>.')
-    : notice('You’re off the list.', 'You won’t get Siteholder promos. Changed your mind? <a href="' + optinBase(env, o) + '/yes">Stay on the list</a> or write to ' + from + '.'));
+    ? shPage('You’re on the list', '<div class="tick" aria-hidden="true">✓</div><h1>You’re on the list.</h1><p>Thanks' + (hi ? ', ' + hi : '') + '. New Siteholder promos will come to this address, each with a private link to stream and download.</p><p>While you wait: <a href="/">the full catalog</a>.</p>')
+    : shPage('You’re off the list', '<h1>You’re off the list.</h1><p>You won’t get Siteholder promos. Changed your mind? <a href="' + optinBase(env, o) + '/yes">Stay on the list</a> or write to ' + from + '.</p>'));
   if (req.method === 'POST') {
     if (o.answer !== a) {
       await run(env, 'UPDATE optin_sends SET answer=?, answered_at=? WHERE id=?', a, iso(), o.id);
@@ -724,8 +741,8 @@ async function optinAnswer(req, env, ctx, token, ans) {
   if (o.answer === a) return done();
   ctx.waitUntil(run(env, 'UPDATE optin_sends SET opened_at=COALESCE(opened_at, ?) WHERE id=?', iso(), o.id));
   return page(yes
-    ? notice('Stay on the promo list?', (hi ? 'Hi ' + hi + '. ' : '') + 'Tap below and new Siteholder promos will come to this address.<form method="post" style="margin-top:20px"><button class="btn" type="submit">Yes, keep me on the list</button></form>')
-    : notice('Take you off the list?', 'You won’t get Siteholder promos.<form method="post" style="margin-top:20px"><button class="btn" type="submit">Take me off</button></form>'));
+    ? shPage('Stay on the promo list?', '<h1>' + (hi ? 'Hi ' + hi + ', one' : 'One') + ' more tap.</h1><p>Confirm and new Siteholder promos will come to this address.</p><form method="post"><button class="btn" type="submit">Yes, keep me on the list</button></form>')
+    : shPage('Take you off the list?', '<h1>Take you off the list?</h1><p>You won’t get Siteholder promos.</p><form method="post"><button class="btn" type="submit">Take me off</button></form>'));
 }
 
 async function optinByEvent(env, token, mid) {
