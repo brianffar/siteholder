@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="__LABEL__">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
-<title>__TITLE__ · Siteholder Promo</title>
+<title>__TITLE__ · __LABELNAME__ Promo</title>
 <link rel="icon" href="/favicon.ico">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -24,6 +24,12 @@ a { color:inherit; } h1,h2,p { margin:0; } button,input,textarea { font:inherit;
 .top { border-bottom:1px solid var(--line); }
 .top .wrap { display:flex; align-items:center; justify-content:space-between; gap:12px; padding-block:14px; }
 .logo { display:block; height:44px; aspect-ratio:480/272; background-color:var(--ink); -webkit-mask:url(/tools/logo.png) no-repeat center/contain; mask:url(/tools/logo.png) no-repeat center/contain; }
+.djlogo { display:none; width:132px; height:auto; aspect-ratio:768/136; color:var(--ink); }
+/* Dojostudio (Billy's label): its pixel logo, black and white instead of Siteholder blue */
+.dj .shlogo { display:none; } .dj .djlogo { display:block; }
+:root.dj, :root.dj[data-theme] { --accent:var(--ink); }
+.dj .testbar { color:var(--on-ink); }
+.dj .btn.solid:hover { background:var(--ink); border-color:var(--ink); color:var(--on-ink); opacity:.85; }
 .right { display:flex; align-items:center; gap:8px 22px; }
 .tag { font-family:var(--mono); font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
 @media (max-width:480px) { .tag { display:none; } }
@@ -96,7 +102,7 @@ textarea:focus { border-color:var(--ink); outline:none; }
 </head>
 <body>
 <div id="testbar"></div>
-<header class="top"><div class="wrap"><a href="/" aria-label="Siteholder Records"><span class="logo"></span></a><span class="right"><button class="theme" id="theme" type="button" role="switch" aria-label="Dark mode"><span class="track"></span><span id="themeLabel">Light</span></button><span class="tag">Promo · Private link</span></span></div></header>
+<header class="top"><div class="wrap"><a href="/" aria-label="Siteholder Records" class="shlogo"><span class="logo"></span></a><svg class="djlogo" viewBox="0 0 768 136" role="img" aria-label="Dojostudio"><path fill="currentColor" d="M185 0h20v18h-20zM58 0h20v19h-20zM623 0h19v19h-19zM420 0h19v19h-19zM657 0h19v19h-19zM185 18h19v1h-19zM331 19h53v1h-53zM386 19h1v1h-1zM239 19h37v1h-37zM402 19h14v1h-14zM417 19h39v1h-39zM478 19h10v1h-10zM711 19h33v1h-33zM585 19h57v1h-57zM474 19h3v1h-3zM21 19h2v1h-2zM24 19h32v1h-32zM745 19h2v1h-2zM489 19h2v1h-2zM57 19h21v1h-21zM112 19h37v1h-37zM532 19h17v1h-17zM19 20h59v12h-59zM20 32h58v1h-58zM400 20h58v18h-58zM111 20h39v18h-39zM710 20h39v18h-39zM330 20h59v18h-59zM19 33h59v5h-59zM584 20h58v19h-58zM238 20h39v19h-39zM330 38h58v1h-58zM710 38h38v1h-38zM20 38h58v1h-58zM401 38h57v1h-57zM112 38h38v1h-38zM691 39h19v1h-19zM185 39h19v1h-19zM150 39h19v1h-19zM311 39h39v19h-39zM350 58h38v1h-38zM277 39h19v36h-19zM277 75h20v1h-20zM92 39h19v38h-19zM150 40h20v37h-20zM690 40h20v37h-20zM350 59h39v18h-39zM531 20h19v58h-19zM473 20h19v58h-19zM58 39h20v39h-20zM0 39h19v39h-19zM565 39h19v39h-19zM749 39h19v39h-19zM623 39h19v39h-19zM219 39h19v39h-19zM420 39h19v39h-19zM277 76h19v2h-19zM93 77h18v1h-18zM349 77h39v1h-39zM150 77h19v1h-19zM691 77h18v1h-18zM112 78h38v1h-38zM19 78h59v18h-59zM238 78h39v18h-39zM710 78h39v18h-39zM111 79h39v17h-39zM657 39h19v58h-19zM492 78h58v19h-58zM584 78h58v19h-58zM311 78h58v19h-58zM439 78h19v19h-19zM710 96h38v1h-38zM239 96h38v1h-38zM112 96h38v1h-38zM20 96h57v1h-57zM185 40h20v76h-20zM192 116h8v1h-8zM202 116h1v1h-1zM185 116h6v1h-6zM166 117h19v19h-19z"/></svg><span class="right"><button class="theme" id="theme" type="button" role="switch" aria-label="Dark mode"><span class="track"></span><span id="themeLabel">Light</span></button><span class="tag">Promo · Private link</span></span></div></header>
 <main class="wrap" id="main"></main>
 <footer class="footer"><div class="wrap"><span id="contact"></span><span><a href="" id="unsub">Stop receiving promos</a> · Please don't share this link</span></div></footer>
 
@@ -124,12 +130,12 @@ function $(id) { return document.getElementById(id); }
 function render() {
   var r = D.release, hello = 'Hi ' + (D.first || 'there') + ', this link is just for you.';
   if (D.test) $('testbar').innerHTML = '<div class="testbar">Test link · feedback and plays here are kept separate from the real campaign</div>';
-  $('contact').textContent = 'Siteholder Records · ' + D.contact;
+  $('contact').textContent = (D.label === 'dj' ? 'Dojostudio · sent by Siteholder Records · ' : 'Siteholder Records · ') + D.contact;
   $('unsub').href = BASE + '/unsubscribe';
   var msg = (D.message || '').replace(/\{first name\}/gi, D.first || 'there');
   $('main').innerHTML =
     '<section class="hero"><div class="art">' + (r.art ? '<img src="' + esc(r.art) + '" alt="' + esc(r.title + ' by ' + r.artist) + '">' : '') + '</div><div>' +
-      '<p class="cat">' + esc(r.cat) + ' · Siteholder</p><h1>' + esc(r.title) + '</h1><p class="artist">' + esc(r.artist) + '</p>' +
+      '<p class="cat">' + esc(r.cat) + ' · ' + (D.label === 'dj' ? 'Dojostudio' : 'Siteholder') + '</p><h1>' + esc(r.title) + '</h1><p class="artist">' + esc(r.artist) + '</p>' +
       '<div class="facts"><span>Tracks <b>' + D.tracks.length + '</b></span>' + (r.date ? '<span>Release <b>' + esc(fmtDate(r.date)) + '</b></span>' : '') + (D.deadline ? '<span>Feedback by <b>' + esc(fmtDate(D.deadline)) + '</b></span>' : '') + '</div>' +
       '<p class="hello">' + esc(msg || hello) + '</p></div></section>' +
     '<section class="section" aria-labelledby="h-tracks"><div class="head"><h2 class="sec-title" id="h-tracks">Listen</h2></div><ol class="tracks" id="tracks"></ol></section>' +

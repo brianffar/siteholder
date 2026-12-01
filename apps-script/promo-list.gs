@@ -10,14 +10,17 @@
  *   Deploy > New deployment > Web app, Execute as: Me, Who has access: Anyone. The web app URL becomes the Worker secret SHEET_URL.
  *
  * Sheet layout it relies on (tab "Contacts", header in row 1):
- *   A Email · B First Name · C Last Name · D Status ("Opted In", "Opted Out", "Bounced", "Sent", ...)
+ *   A Email · B First Name · C Last Name · D Status for Siteholder ("Opted In", "Opted Out", "Bounced", "Sent", ...)
+ *   H Dojostudio (Billy's label: "Opted In", "Opted Out", "Bounced")
  *
- * GET  ?action=list&secret=...                     -> {ok, rows:[{email, first, last, status}]}
- * POST {secret, action:'status', email, status}    -> sets column D for that email. Only "Opted Out" or "Bounced".
+ * GET  ?action=list&secret=...                          -> {ok, version:2, rows:[{email, first, last, status, dojo}]}
+ * POST {secret, action:'set', column:'D'|'H', email, status} -> sets that column for that email. Only "Opted Out" or "Bounced".
+ * POST {secret, action:'status', email, status}         -> older form, column D only.
  * Nothing else in the Sheet is ever changed.
  */
 var TAB = 'Contacts';
 var ALLOWED = ['Opted Out', 'Bounced'];
+var COLUMNS = {D: 4, H: 8};
 
 function out_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 function props_() { return PropertiesService.getScriptProperties(); }
@@ -36,13 +39,14 @@ function doGet(e) {
     if (e.parameter.action !== 'list') return out_({ok: false, error: 'unknown action'});
     var sh = sheet_(), last = sh.getLastRow();
     if (last < 2) return out_({ok: true, rows: []});
-    var v = sh.getRange(2, 1, last - 1, 4).getDisplayValues();
+    var width = Math.min(8, sh.getLastColumn());
+    var v = sh.getRange(2, 1, last - 1, width).getDisplayValues();
     var rows = [];
     v.forEach(function (r) {
       var email = String(r[0]).trim();
-      if (email) rows.push({email: email, first: r[1], last: r[2], status: String(r[3]).trim()});
+      if (email) rows.push({email: email, first: r[1], last: r[2], status: String(r[3] || '').trim(), dojo: String(r[7] || '').trim()});
     });
-    return out_({ok: true, rows: rows});
+    return out_({ok: true, version: 2, rows: rows});
   } catch (x) {
     return out_({ok: false, error: String(x.message || x)});
   }
@@ -53,7 +57,9 @@ function doPost(e) {
   try {
     var b = JSON.parse(e.postData.contents);
     if (!ok_(b.secret)) return out_({ok: false, error: 'forbidden'});
-    if (b.action !== 'status') return out_({ok: false, error: 'unknown action'});
+    if (b.action !== 'status' && b.action !== 'set') return out_({ok: false, error: 'unknown action'});
+    var col = b.action === 'status' ? 4 : COLUMNS[b.column];
+    if (!col) return out_({ok: false, error: 'column not allowed'});
     if (ALLOWED.indexOf(b.status) < 0) return out_({ok: false, error: 'status not allowed'});
     var email = String(b.email || '').trim().toLowerCase();
     if (!email) return out_({ok: false, error: 'no email'});
@@ -62,7 +68,7 @@ function doPost(e) {
     if (last < 2) return out_({ok: true, found: 0});
     var emails = sh.getRange(2, 1, last - 1, 1).getDisplayValues(), found = 0;
     for (var i = 0; i < emails.length; i++) {
-      if (String(emails[i][0]).trim().toLowerCase() === email) { sh.getRange(i + 2, 4).setValue(b.status); found++; }
+      if (String(emails[i][0]).trim().toLowerCase() === email) { sh.getRange(i + 2, col).setValue(b.status); found++; }
     }
     return out_({ok: true, found: found});
   } catch (x) {

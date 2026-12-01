@@ -141,10 +141,10 @@ function loadList() {
     list = l;
     var drafts = l.filter(function (c) { return c.status === 'draft'; }), real = l.filter(function (c) { return c.status !== 'draft'; });
     $('drafts').innerHTML = drafts.length ? '<section class="panel" style="margin-top:16px"><div class="ph"><h2>Drafts</h2><span class="muted">not sent yet</span></div><ul class="drafts">' +
-      drafts.map(function (c) { return '<li><a href="new/?id=' + c.id + '"><span><b>' + esc(c.cat) + '</b> · ' + esc(c.artist + ' · ' + c.title) + '</span><span class="note">Edit →</span></a></li>'; }).join('') + '</ul></section>' : '';
+      drafts.map(function (c) { return '<li><a href="new/?id=' + c.id + '"><span><b>' + esc(c.cat) + '</b> · ' + (c.label === 'dj' ? 'Dojostudio · ' : '') + ' + esc(c.artist + ' · ' + c.title) + '</span><span class="note">Edit →</span></a></li>'; }).join('') + '</ul></section>' : '';
     var sel = $('campaign');
     sel.hidden = !real.length;
-    sel.innerHTML = real.map(function (c) { return '<option value="' + c.id + '">' + esc(c.cat + ' · ' + c.artist + ' · ' + c.title) + (c.status !== 'sent' ? ' (' + c.status + ')' : '') + '</option>'; }).join('');
+    sel.innerHTML = real.map(function (c) { return '<option value="' + c.id + '">' + esc(c.cat + ' · ' + (c.label === 'dj' ? 'Dojostudio · ' : '') + c.artist + ' · ' + c.title) + (c.status !== 'sent' ? ' (' + c.status + ')' : '') + '</option>'; }).join('');
     var want = +params.get('id');
     if (want && real.some(function (c) { return c.id === want; })) sel.value = want;
     if (real.length) show(+sel.value);
@@ -187,7 +187,8 @@ function render() {
   $('statusline').innerHTML = '<span class="pill ' + c.status + '">' + c.status + '</span><span>' +
     (c.status === 'scheduled' ? 'Goes out ' + esc(when(c.scheduled_at)) + ' to ' + S.length + ' opted-in people' :
      c.status === 'sending' ? 'Sending: ' + sent + ' of ' + (sent + queued) + ' sent' :
-     'Sent ' + esc(when(c.sent_at)) + ' to the people marked Opted In on the promo list') + '</span>' +
+     'Sent ' + esc(when(c.sent_at)) + ' to the people marked Opted In for ' + esc(c.label === 'dj' ? 'Dojostudio (column H)' : 'Siteholder (column D)')) + '</span>' +
+    (c.label === 'dj' ? '<span class="pill">Dojostudio</span>' : '') +
     (c.status === 'scheduled' ? '<button class="btn small" id="cancelBtn" type="button">Cancel and edit</button>' : '') +
     (failed ? '<button class="btn small" id="retryBtn" type="button">Retry ' + failed + ' failed</button>' : '') +
     (c.status === 'sending' && !pumping ? '<button class="btn small" id="pumpBtn" type="button">Keep sending now</button>' : '');
@@ -217,9 +218,9 @@ function render() {
       '<section class="panel"><div class="ph"><h2>Supported by</h2><span class="muted">' + supp.length + ' said yes</span></div>' +
         '<p class="supp" id="supp">' + (supp.length ? esc(supp.map(function (s) { return s.first_name || s.email; }).join(' · ')) : '<span class="note">No one yet.</span>') + '</p>' +
         '<div class="actions">' + (supp.length ? '<button class="btn small solid" id="copyS" type="button">Copy list</button>' : '') + '<a class="btn small" href="' + API + '/campaigns/' + c.id + '/csv">Export feedback (CSV)</a></div></section>' +
-      '<section class="panel"><div class="ph"><h2>Written to the promo list</h2><span class="muted">column D</span></div><ul class="wb">' +
+      '<section class="panel"><div class="ph"><h2>Written to the promo list</h2><span class="muted">column ' + (c.label === 'dj' ? 'H' : 'D') + '</span></div><ul class="wb">' +
         (changes.length ? changes.map(function (s) { var b = s.status === 'bounced'; return '<li><span><b>' + esc(s.first_name || s.email) + '</b></span><span class="chip out">' + (b ? 'Bounced' : 'Opted Out') + '</span><span class="when">' + (b ? 'Address bounced' : 'Unsubscribed · ' + esc(when(s.unsubscribed_at))) + '</span></li>'; }).join('') : '<li><span class="note">No changes from this campaign.</span></li>') +
-        '</ul><p class="note" style="margin-top:10px">Unsubscribes become <b>Opted Out</b> and bounces become <b>Bounced</b> in the Sheet, so the next send skips them. Nothing else in the Sheet is changed.</p></section>' +
+        '</ul><p class="note" style="margin-top:10px">Unsubscribes become <b>Opted Out</b> in column ' + (c.label === 'dj' ? 'H (Dojostudio only)' : 'D (Siteholder only)') + '. Bounces become <b>Bounced</b> in both D and H, so the next send skips them. Nothing else in the Sheet is changed.</p></section>' +
     '</div>' +
     '<section class="panel" style="margin-top:16px" aria-labelledby="h-rec"><div class="ph"><h2 id="h-rec">Recipients</h2><span class="muted">everyone who was Opted In when it was sent</span></div>' +
       '<div class="filters"><label class="sr" for="q">Search</label><input type="search" id="q" placeholder="Search name or email"><label class="sr" for="st">Show</label>' +

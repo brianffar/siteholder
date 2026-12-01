@@ -1,5 +1,7 @@
 -- Siteholder promo pool: Cloudflare D1 database "siteholder-promo".
--- Recipients' opt-in status lives in the Google Sheet "Siteholder Promo List 2026" (Contacts, column D).
+-- Recipients' opt-in status lives in the Google Sheet "Siteholder Promo List 2026" (Contacts tab):
+-- column D for Siteholder campaigns, column H for Dojostudio campaigns.
+-- A database made before labels existed needs migrations/001-labels.sql once.
 -- This database keeps what the Sheet can't: campaigns, private links, plays, feedback and downloads.
 -- Safe to run more than once.
 
@@ -40,6 +42,7 @@ CREATE INDEX IF NOT EXISTS tracks_release ON tracks(release_id, pos);
 CREATE TABLE IF NOT EXISTS campaigns (
   id INTEGER PRIMARY KEY,
   release_id INTEGER NOT NULL REFERENCES releases(id),
+  label TEXT NOT NULL DEFAULT 'sh',   -- sh = Siteholder Records, dj = Dojostudio
   subject TEXT NOT NULL DEFAULT '',
   message TEXT NOT NULL DEFAULT '',
   status TEXT NOT NULL DEFAULT 'draft',
@@ -60,7 +63,8 @@ CREATE TABLE IF NOT EXISTS recipients (
   email TEXT NOT NULL UNIQUE COLLATE NOCASE,
   first_name TEXT NOT NULL DEFAULT '',
   last_name TEXT NOT NULL DEFAULT '',
-  sheet_status TEXT NOT NULL DEFAULT '',
+  sheet_status TEXT NOT NULL DEFAULT '',   -- column D (Siteholder)
+  dojo_status TEXT NOT NULL DEFAULT '',    -- column H (Dojostudio)
   updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
 );
 
@@ -120,11 +124,12 @@ CREATE TABLE IF NOT EXISTS events (
   at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
 );
 
--- Changes waiting to be written back to the Sheet's column D ("Opted Out" or "Bounced"). Retried until done.
+-- Changes waiting to be written back to the Sheet ("Opted Out" or "Bounced" in column D or H). Retried until done.
 CREATE TABLE IF NOT EXISTS sheet_writes (
   id INTEGER PRIMARY KEY,
   email TEXT NOT NULL,
   status TEXT NOT NULL,
+  col TEXT NOT NULL DEFAULT 'D',
   reason TEXT,
   created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
   done_at TEXT,

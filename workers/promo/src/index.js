@@ -15,7 +15,11 @@
 
    Bindings: DB (D1 "siteholder-promo"), PROMO (private R2 bucket "siteholder-promo").
    Secrets: BREVO_KEY, SHEET_URL, SHEET_SECRET, LINK_SECRET, HOOK_SECRET, POSTAL_ADDRESS. Never in this repo.
-   Vars: SITE, FROM_EMAIL, FROM_NAME. Local testing only: DEV, FAKE_MAIL, FAKE_SHEET, FAKE_SHEET_JSON. */
+   Vars: SITE, FROM_EMAIL, FROM_NAME. Local testing only: DEV, FAKE_MAIL, FAKE_SHEET, FAKE_SHEET_JSON.
+
+   Labels: each campaign is Siteholder (sh) or Dojostudio (dj, Billy's label). Both send from FROM_EMAIL.
+   Siteholder uses column D of the promo list, Dojostudio column H. An unsubscribe changes only that label's
+   column; a bounce marks both, since the address is dead for both. */
 
 import PAGE from './promo-page.html';
 import { renderEmail } from './email.js';
@@ -26,6 +30,11 @@ const TOKEN = /^[A-Za-z0-9_-]{24}$/;
 const EMAIL = /^[^@\s<>"]+@[^@\s<>"]+\.[^@\s<>"]+$/;
 const KEY = /^(masters\/c\d+\/t\d+\.(wav|mp3)|art\/r\d+\.(jpg|png|webp))$/;
 const PART = 20 * 1024 * 1024;
+const LABELS = {
+  sh: { key: 'sh', name: 'Siteholder Records', short: 'Siteholder', col: 'D', field: 'status' },
+  dj: { key: 'dj', name: 'Dojostudio', short: 'Dojostudio', col: 'H', field: 'dojo' }
+};
+const labelOf = (k) => LABELS[k] || LABELS.sh;
 
 class HttpError extends Error { constructor(status, msg) { super(msg); this.status = status; } }
 const fail = (status, msg) => { throw new HttpError(status, msg); };
@@ -77,7 +86,7 @@ export default {
 /* ---------------- the Google Sheet (Siteholder Promo List 2026, Contacts tab) ---------------- */
 
 async function sheetRows(env) {
-  let rows;
+  let rows, v2 = true;
   if (env.FAKE_SHEET === '1') rows = JSON.parse(env.FAKE_SHEET_JSON || '[]');
   else {
     if (!env.SHEET_URL || !env.SHEET_SECRET) fail(503, 'The promo list Sheet isn’t connected yet (SHEET_URL / SHEET_SECRET).');
@@ -85,27 +94,38 @@ async function sheetRows(env) {
     const j = await r.json().catch(() => ({ ok: false, error: 'The Sheet script didn’t return JSON (HTTP ' + r.status + ').' }));
     if (!j.ok) fail(502, 'Couldn’t read the promo list Sheet: ' + (j.error || 'unknown error'));
     rows = j.rows;
+    v2 = j.version >= 2;
   }
   const seen = new Set(), out = [];
   for (const r of rows || []) {
     const email = String(r.email || '').trim().toLowerCase();
     if (!EMAIL.test(email) || seen.has(email)) continue;
     seen.add(email);
-    out.push({ email, first: String(r.first || '').trim(), last: String(r.last || '').trim(), status: String(r.status || '').trim() });
+    out.push({ email, first: String(r.first || '').trim(), last: String(r.last || '').trim(), status: String(r.status || '').trim(), dojo: String(r.dojo || '').trim() });
   }
+  out.v2 = v2;
   return out;
 }
-const isOptedIn = (r) => r.status.toLowerCase() === 'opted in';
-
-async function syncRecipients(env, rows) {
-  const stmt = env.DB.prepare("INSERT INTO recipients (email, first_name, last_name, sheet_status, updated_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT(email) DO UPDATE SET first_name=excluded.first_name, last_name=excluded.last_name, sheet_status=excluded.sheet_status, updated_at=excluded.updated_at");
-  const now = iso();
-  for (let i = 0; i < rows.length; i += 50) await env.DB.batch(rows.slice(i, i + 50).map((r) => stmt.bind(r.email, r.first, r.last, r.status, now)));
+const isOptedIn = (label) => (r) => String(r[labelOf(label).field] || '').toLowerCase() === 'opted in';
+/* The Sheet script only returns column H (Dojostudio) from version 2 on. */
+function needsH(rows, label) {
+  if (labelOf(label).key === 'dj' && !rows.v2) fail(502, 'The promo list script needs its update before it can read column H (Dojostudio). See apps-script/promo-list.gs.');
 }
 
-async function queueSheetWrite(env, ctx, email, status, reason) {
-  await run(env, 'INSERT INTO sheet_writes (email, status, reason) VALUES (?, ?, ?)', email, status, reason);
-  await run(env, 'UPDATE recipients SET sheet_status=?, updated_at=? WHERE email=?', status, iso(), email);
+async function syncRecipients(env, rows) {
+  const stmt = rows.v2
+    ? env.DB.prepare("INSERT INTO recipients (email, first_name, last_name, sheet_status, dojo_status, updated_at) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(email) DO UPDATE SET first_name=excluded.first_name, last_name=excluded.last_name, sheet_status=excluded.sheet_status, dojo_status=excluded.dojo_status, updated_at=excluded.updated_at")
+    : env.DB.prepare("INSERT INTO recipients (email, first_name, last_name, sheet_status, updated_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT(email) DO UPDATE SET first_name=excluded.first_name, last_name=excluded.last_name, sheet_status=excluded.sheet_status, updated_at=excluded.updated_at");
+  const now = iso();
+  for (let i = 0; i < rows.length; i += 50) await env.DB.batch(rows.slice(i, i + 50).map((r) => rows.v2 ? stmt.bind(r.email, r.first, r.last, r.status, r.dojo, now) : stmt.bind(r.email, r.first, r.last, r.status, now)));
+}
+
+/* cols: 'D' (Siteholder), 'H' (Dojostudio), or both for a bounce */
+async function queueSheetWrite(env, ctx, email, status, reason, cols = ['D']) {
+  for (const col of cols) {
+    await run(env, 'INSERT INTO sheet_writes (email, status, col, reason) VALUES (?, ?, ?, ?)', email, status, col, reason);
+    await run(env, 'UPDATE recipients SET ' + (col === 'H' ? 'dojo_status' : 'sheet_status') + '=?, updated_at=? WHERE email=?', status, iso(), email);
+  }
   if (ctx) ctx.waitUntil(flushSheetWrites(env));
 }
 
@@ -115,7 +135,9 @@ async function flushSheetWrites(env) {
     try {
       if (env.FAKE_SHEET !== '1') {
         if (!env.SHEET_URL || !env.SHEET_SECRET) throw new Error('Sheet not connected');
-        const r = await fetch(env.SHEET_URL, { method: 'POST', redirect: 'follow', headers: { 'content-type': 'text/plain' }, body: JSON.stringify({ secret: env.SHEET_SECRET, action: 'status', email: w.email, status: w.status }) });
+        const r = await fetch(env.SHEET_URL, { method: 'POST', redirect: 'follow', headers: { 'content-type': 'text/plain' }, body: JSON.stringify(w.col === 'H'
+          ? { secret: env.SHEET_SECRET, action: 'set', column: 'H', email: w.email, status: w.status }
+          : { secret: env.SHEET_SECRET, action: 'status', email: w.email, status: w.status }) });
         const j = await r.json().catch(() => ({ ok: false, error: 'HTTP ' + r.status }));
         if (!j.ok) throw new Error(j.error || 'failed');
       }
@@ -130,13 +152,14 @@ async function flushSheetWrites(env) {
 
 async function sendMail(env, m) {
   if (env.FAKE_MAIL === '1') {
-    await run(env, 'INSERT INTO outbox (to_email, subject, html, headers) VALUES (?, ?, ?, ?)', m.to, m.subject, m.html, JSON.stringify(m.headers || {}));
+    await run(env, 'INSERT INTO outbox (to_email, subject, html, headers) VALUES (?, ?, ?, ?)', m.to, m.subject, m.html, JSON.stringify(Object.assign({ 'X-Test-From-Name': m.fromName || env.FROM_NAME || 'Siteholder Records' }, m.headers || {})));
     return 'fake-' + crypto.randomUUID();
   }
   if (!env.BREVO_KEY) fail(503, 'Brevo isn’t connected yet (BREVO_KEY).');
+  const from = m.fromName || env.FROM_NAME || 'Siteholder Records';
   const body = {
-    sender: { name: env.FROM_NAME || 'Siteholder Records', email: env.FROM_EMAIL || 'info@siteholderrecords.com' },
-    replyTo: { name: env.FROM_NAME || 'Siteholder Records', email: env.FROM_EMAIL || 'info@siteholderrecords.com' },
+    sender: { name: from, email: env.FROM_EMAIL || 'info@siteholderrecords.com' },
+    replyTo: { name: from, email: env.FROM_EMAIL || 'info@siteholderrecords.com' },
     to: [m.name ? { email: m.to, name: m.name } : { email: m.to }],
     subject: m.subject, htmlContent: m.html, textContent: m.text, headers: m.headers, tags: m.tags
   };
@@ -160,16 +183,16 @@ function artUrl(env, release) {
 }
 
 function buildMail(env, ctx, send) {
-  const link = site(env) + '/promo/' + send.token, unsub = link + '/unsubscribe';
+  const link = site(env) + '/promo/' + send.token, unsub = link + '/unsubscribe', lab = labelOf(ctx.c.label);
   const { subject, html, text } = renderEmail({
-    site: site(env), subject: ctx.c.subject, message: ctx.c.message, first: send.first_name,
+    label: lab.key, logo: site(env) + '/images/dojostudio-logo.png', site: site(env), subject: ctx.c.subject, message: ctx.c.message, first: send.first_name,
     release: ctx.release, tracks: ctx.tracks, art: artUrl(env, ctx.release), link, unsub,
     deadline: ctx.c.deadline, streamOnly: !!ctx.c.stream_only, postal: env.POSTAL_ADDRESS || '', test: !!send.is_test
   });
   return {
-    to: send.email, name: send.first_name || undefined, subject, html, text,
+    to: send.email, name: send.first_name || undefined, fromName: lab.key === 'dj' ? lab.name : undefined, subject, html, text,
     headers: { 'List-Unsubscribe': '<' + unsub + '>, <mailto:' + (env.FROM_EMAIL || 'info@siteholderrecords.com') + '?subject=unsubscribe>', 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click', 'X-Mailin-custom': send.token },
-    tags: ['promo', 'campaign-' + ctx.c.id].concat(send.is_test ? ['test'] : [])
+    tags: ['promo', 'campaign-' + ctx.c.id, 'label-' + lab.key].concat(send.is_test ? ['test'] : [])
   };
 }
 
@@ -177,15 +200,20 @@ function buildMail(env, ctx, send) {
 async function processQueue(env, limit) {
   const claim = 'claim-' + crypto.randomUUID();
   await run(env, "UPDATE sends SET status='sending', error=?, claimed_at=? WHERE id IN (SELECT s.id FROM sends s JOIN campaigns c ON c.id=s.campaign_id WHERE s.status='queued' AND s.is_test=0 AND c.status='sending' ORDER BY s.id LIMIT ?)", claim, iso(), limit);
-  const batch = await all(env, "SELECT * FROM sends WHERE status='sending' AND error=? ORDER BY id", claim);
+  const batch = await all(env, "SELECT s.*, c.label FROM sends s JOIN campaigns c ON c.id=s.campaign_id WHERE s.status='sending' AND s.error=? ORDER BY s.id", claim);
   let sent = 0, skipped = 0, failed = 0;
   if (batch.length) {
     let ok;
-    try { const rows = await sheetRows(env); await syncRecipients(env, rows); ok = new Set(rows.filter(isOptedIn).map((r) => r.email)); }
+    try {
+      const rows = await sheetRows(env); await syncRecipients(env, rows);
+      if (batch.some((s) => labelOf(s.label).key === 'dj')) needsH(rows, 'dj');
+      ok = {}; for (const k in LABELS) ok[k] = new Set(rows.filter(isOptedIn(k)).map((r) => r.email));
+    }
     catch (e) { await run(env, "UPDATE sends SET status='queued', error=? WHERE status='sending' AND error=?", 'Waiting: ' + e.message, claim); throw e; }
     const ctxs = new Map();
     for (const s of batch) {
-      if (!ok.has(s.email.toLowerCase())) { await run(env, "UPDATE sends SET status='skipped', error='No longer Opted In on the promo list' WHERE id=?", s.id); skipped++; continue; }
+      const lab = labelOf(s.label);
+      if (!ok[lab.key].has(s.email.toLowerCase())) { await run(env, "UPDATE sends SET status='skipped', error=? WHERE id=?", 'No longer Opted In' + (lab.key === 'dj' ? ' for Dojostudio' : '') + ' on the promo list', s.id); skipped++; continue; }
       try {
         if (!ctxs.has(s.campaign_id)) ctxs.set(s.campaign_id, await campaignContext(env, s.campaign_id));
         const mid = await sendMail(env, buildMail(env, ctxs.get(s.campaign_id), s));
@@ -223,7 +251,7 @@ async function pageData(env, x) {
     }
   }
   return {
-    first: x.send.first_name || '', test: !!x.send.is_test,
+    first: x.send.first_name || '', test: !!x.send.is_test, label: labelOf(x.c.label).key, labelName: labelOf(x.c.label).name,
     release: { cat: x.release.cat, title: x.release.title, artist: x.release.artist, date: x.release.release_date, art: artUrl(env, x.release) },
     tracks: x.tracks.map((t) => ({ id: t.id, title: t.title, mix: t.mix, playable: !!t.mp3_key })),
     message: x.c.message, deadline: x.c.deadline, streamOnly: !!x.c.stream_only, expiryDays: x.c.expiry_days,
@@ -236,13 +264,13 @@ async function pageData(env, x) {
 async function recipient(req, env, ctx, url, token, rest) {
   const x = await loadToken(env, token);
   if (!x) return page(notice('Link not found', 'This promo link doesn’t exist or has been removed. Write to ' + esc(env.FROM_EMAIL || 'info@siteholderrecords.com') + ' if you think that’s a mistake.'), 404);
-  const M = req.method, sid = x.send.id;
+  const M = req.method, sid = x.send.id, lab = labelOf(x.c.label);
   const touch = () => ctx.waitUntil(run(env, 'UPDATE sends SET visited_at=COALESCE(visited_at, ?), opened_at=COALESCE(opened_at, ?) WHERE id=?', iso(), iso(), sid));
 
   if (rest === '' && M === 'GET') {
     touch();
     const data = JSON.stringify(await pageData(env, x)).replace(/</g, '\\u003c');
-    return page(PAGE.replace('/*__DATA__*/null', data).replace(/__TITLE__/g, esc(x.release.cat + ' · ' + x.release.artist + ' · ' + x.release.title)));
+    return page(PAGE.replace('/*__DATA__*/null', data).replace('__LABEL__', lab.key).replace(/__LABELNAME__/g, esc(lab.short)).replace(/__TITLE__/g, esc(x.release.cat + ' · ' + x.release.artist + ' · ' + x.release.title)));
   }
   if (rest === 'data' && M === 'GET') return json(await pageData(env, x));
 
@@ -291,12 +319,12 @@ async function recipient(req, env, ctx, url, token, rest) {
       if (!x.send.unsubscribed_at) {
         await run(env, 'UPDATE sends SET unsubscribed_at=? WHERE id=?', iso(), sid);
         await run(env, 'INSERT INTO events (send_id, type, detail) VALUES (?, ?, ?)', sid, 'unsubscribed', 'link');
-        if (!x.send.is_test) await queueSheetWrite(env, ctx, x.send.email, 'Opted Out', 'Unsubscribe link, campaign ' + x.c.id);
+        if (!x.send.is_test) await queueSheetWrite(env, ctx, x.send.email, 'Opted Out', 'Unsubscribe link, campaign ' + x.c.id, [lab.col]);
       }
-      return page(notice('You’re unsubscribed', 'You won’t get any more Siteholder promos. Changed your mind? Write to ' + esc(env.FROM_EMAIL || 'info@siteholderrecords.com') + '.'));
+      return page(notice('You’re unsubscribed', 'You won’t get any more ' + lab.short + ' promos. Changed your mind? Write to ' + esc(env.FROM_EMAIL || 'info@siteholderrecords.com') + '.', lab.name));
     }
-    if (x.send.unsubscribed_at) return page(notice('You’re unsubscribed', 'You won’t get any more Siteholder promos.'));
-    return page(notice('Stop receiving promos?', 'You’ll stop getting new releases from Siteholder Records. You can still listen to this one.<form method="post" style="margin-top:20px"><button class="btn" type="submit">Unsubscribe</button></form>'));
+    if (x.send.unsubscribed_at) return page(notice('You’re unsubscribed', 'You won’t get any more ' + lab.short + ' promos.', lab.name));
+    return page(notice('Stop receiving promos?', 'You’ll stop getting new releases from ' + lab.name + '. You can still listen to this one.<form method="post" style="margin-top:20px"><button class="btn" type="submit">Unsubscribe</button></form>', lab.name));
   }
   fail(404, 'Not found');
 }
@@ -332,10 +360,10 @@ async function artwork(env, id) {
   fail(404, 'No artwork');
 }
 
-function notice(title, body) {
-  return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>' + esc(title) + ' · Siteholder Records</title>' +
+function notice(title, body, brand = 'Siteholder Records') {
+  return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>' + esc(title) + ' · ' + esc(brand) + '</title>' +
     '<style>:root{--bg:#f2f3f4;--ink:#0e0f11;--muted:#5b5f66;--line:#d8dadd}@media(prefers-color-scheme:dark){:root{--bg:#0e0f11;--ink:#f1f2f3;--muted:#9b9fa7;--line:#2b2d32}}body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--bg);color:var(--ink);font:16px/1.5 "Helvetica Neue",Arial,sans-serif;padding:24px}main{max-width:460px}h1{font-size:26px;margin:0 0 10px}p{color:var(--muted);margin:0}a{color:inherit}.btn{font:inherit;font-weight:600;padding:11px 18px;border:1.5px solid var(--ink);background:var(--ink);color:var(--bg);border-radius:2px;cursor:pointer}</style></head>' +
-    '<body><main><p style="font:12px monospace;letter-spacing:.08em;text-transform:uppercase;margin-bottom:14px">Siteholder Records</p><h1>' + esc(title) + '</h1><p>' + body + '</p></main></body></html>';
+    '<body><main><p style="font:12px monospace;letter-spacing:.08em;text-transform:uppercase;margin-bottom:14px">' + esc(brand) + '</p><h1>' + esc(title) + '</h1><p>' + body + '</p></main></body></html>';
 }
 
 /* ---------------- Brevo events ---------------- */
@@ -347,8 +375,9 @@ async function brevoHook(req, env, ctx, secret) {
   for (const ev of Array.isArray(body) ? body : body ? [body] : []) {
     const type = String(ev.event || '').toLowerCase().replace(/\s+/g, '_');
     const token = ev['X-Mailin-custom'] || ev['x-mailin-custom'] || '';
-    let s = TOKEN.test(token) ? await one(env, 'SELECT * FROM sends WHERE token=?', token) : null;
-    if (!s && ev['message-id']) s = await one(env, 'SELECT * FROM sends WHERE message_id=?', ev['message-id']);
+    const q = 'SELECT s.*, c.label FROM sends s JOIN campaigns c ON c.id=s.campaign_id WHERE ';
+    let s = TOKEN.test(token) ? await one(env, q + 's.token=?', token) : null;
+    if (!s && ev['message-id']) s = await one(env, q + 's.message_id=?', ev['message-id']);
     await run(env, 'INSERT INTO events (send_id, type, detail) VALUES (?, ?, ?)', s ? s.id : null, type || 'unknown', JSON.stringify({ email: ev.email, reason: ev.reason, date: ev.date }).slice(0, 500));
     if (!s) continue;
     const at = iso();
@@ -356,11 +385,11 @@ async function brevoHook(req, env, ctx, secret) {
     else if (/open|click/.test(type)) await run(env, 'UPDATE sends SET opened_at=COALESCE(opened_at, ?) WHERE id=?', at, s.id);
     else if (/hard_?bounce|invalid_email/.test(type)) {
       await run(env, "UPDATE sends SET status='bounced', error=? WHERE id=?", String(ev.reason || 'Address bounced').slice(0, 300), s.id);
-      if (!s.is_test) await queueSheetWrite(env, ctx, s.email, 'Bounced', 'Brevo ' + type);
+      if (!s.is_test) await queueSheetWrite(env, ctx, s.email, 'Bounced', 'Brevo ' + type, ['D', 'H']);
     } else if (type === 'blocked') await run(env, "UPDATE sends SET status='failed', error=? WHERE id=?", 'Blocked by Brevo: ' + String(ev.reason || '').slice(0, 250), s.id);
     else if (/spam|complaint|unsubscri/.test(type) && !s.unsubscribed_at) {
       await run(env, 'UPDATE sends SET unsubscribed_at=? WHERE id=?', at, s.id);
-      if (!s.is_test) await queueSheetWrite(env, ctx, s.email, 'Opted Out', 'Brevo ' + type);
+      if (!s.is_test) await queueSheetWrite(env, ctx, s.email, 'Opted Out', 'Brevo ' + type, [labelOf(s.label).col]);
     }
   }
   return json({ ok: true });
@@ -381,11 +410,13 @@ async function admin(req, env, ctx, url) {
   });
 
   if (parts[0] === 'recipients' && M === 'GET') {
+    const lab = labelOf(url.searchParams.get('label'));
     const rows = await sheetRows(env);
+    needsH(rows, lab.key);
     await syncRecipients(env, rows);
     const counts = {};
-    rows.forEach((r) => { const k = r.status || '(blank)'; counts[k] = (counts[k] || 0) + 1; });
-    return json({ checkedAt: iso(), total: rows.length, counts, optedIn: rows.filter(isOptedIn).map((r) => ({ email: r.email, first: r.first, last: r.last })) });
+    rows.forEach((r) => { const k = r[lab.field] || '(blank)'; counts[k] = (counts[k] || 0) + 1; });
+    return json({ label: lab.key, column: lab.col, checkedAt: iso(), total: rows.length, counts, optedIn: rows.filter(isOptedIn(lab.key)).map((r) => ({ email: r.email, first: r.first, last: r.last })) });
   }
 
   if (parts[0] === 'artists' && M === 'GET') return json(await all(env, 'SELECT id, name, instagram FROM artists ORDER BY name'));
@@ -396,7 +427,7 @@ async function admin(req, env, ctx, url) {
 
   if (parts[0] === 'campaigns') {
     const id = parts[1] ? +parts[1] : null, action = parts[2] || '';
-    if (!id && M === 'GET') return json(await all(env, `SELECT c.id, c.status, c.subject, c.created_at, c.sent_at, c.scheduled_at, r.cat, r.title, r.artist,
+    if (!id && M === 'GET') return json(await all(env, `SELECT c.id, c.label, c.status, c.subject, c.created_at, c.sent_at, c.scheduled_at, r.cat, r.title, r.artist,
         (SELECT COUNT(*) FROM sends s WHERE s.campaign_id=c.id AND s.is_test=0) recipients,
         (SELECT COUNT(*) FROM sends s JOIN feedback f ON f.send_id=s.id WHERE s.campaign_id=c.id AND s.is_test=0) feedback
       FROM campaigns c JOIN releases r ON r.id=c.release_id ORDER BY COALESCE(c.sent_at, c.scheduled_at, c.created_at) DESC`));
@@ -430,7 +461,8 @@ async function saveCampaign(env, id, b, user) {
   const tracks = (Array.isArray(b.tracks) ? b.tracks : []).map((t) => ({ id: t.id ? +t.id : null, title: String(t.title || '').trim().slice(0, 200), mix: String(t.mix || '').trim().slice(0, 200) })).filter((t) => t.title);
   const fields = {
     subject: String(b.subject || '').slice(0, 250), message: String(b.message || '').slice(0, 5000), stream_only: b.streamOnly ? 1 : 0,
-    expiry_days: [7, 14, 30].includes(+b.expiryDays) ? +b.expiryDays : 7, deadline: /^\d{4}-\d\d-\d\d$/.test(b.deadline || '') ? b.deadline : null
+    expiry_days: [7, 14, 30].includes(+b.expiryDays) ? +b.expiryDays : 7, deadline: /^\d{4}-\d\d-\d\d$/.test(b.deadline || '') ? b.deadline : null,
+    label: LABELS[b.label] ? b.label : 'sh'
   };
   await run(env, 'INSERT INTO artists (name) VALUES (?) ON CONFLICT(name) DO NOTHING', artist);
   const a = await one(env, 'SELECT id FROM artists WHERE name=?', artist);
@@ -438,14 +470,14 @@ async function saveCampaign(env, id, b, user) {
   let releaseId;
   if (!id) {
     releaseId = (await one(env, 'INSERT INTO releases (catalog_id, cat, title, artist_id, artist, release_date, artwork_url) VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id', ...rel)).id;
-    id = (await one(env, 'INSERT INTO campaigns (release_id, subject, message, stream_only, expiry_days, deadline, created_by) VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id', releaseId, fields.subject, fields.message, fields.stream_only, fields.expiry_days, fields.deadline, user)).id;
+    id = (await one(env, 'INSERT INTO campaigns (release_id, label, subject, message, stream_only, expiry_days, deadline, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id', releaseId, fields.label, fields.subject, fields.message, fields.stream_only, fields.expiry_days, fields.deadline, user)).id;
   } else {
     const c = await one(env, 'SELECT * FROM campaigns WHERE id=?', id);
     if (!c) fail(404, 'Campaign not found');
     if (c.status !== 'draft') fail(409, 'This campaign has already been sent or scheduled, so it can’t be changed.');
     releaseId = c.release_id;
     await run(env, 'UPDATE releases SET catalog_id=?, cat=?, title=?, artist_id=?, artist=?, release_date=?, artwork_url=COALESCE(?, artwork_url) WHERE id=?', ...rel, releaseId);
-    await run(env, 'UPDATE campaigns SET subject=?, message=?, stream_only=?, expiry_days=?, deadline=?, updated_at=? WHERE id=?', fields.subject, fields.message, fields.stream_only, fields.expiry_days, fields.deadline, iso(), id);
+    await run(env, 'UPDATE campaigns SET label=?, subject=?, message=?, stream_only=?, expiry_days=?, deadline=?, updated_at=? WHERE id=?', fields.label, fields.subject, fields.message, fields.stream_only, fields.expiry_days, fields.deadline, iso(), id);
   }
   const existing = await all(env, 'SELECT * FROM tracks WHERE release_id=?', releaseId), keep = new Set();
   const stmts = [];
@@ -468,12 +500,12 @@ async function campaignDetail(env, id) {
       f.rating, f.fav_track_id, f.support, f.comment, f.quote_ok, f.created_at feedback_at,
       (SELECT GROUP_CONCAT(track_id) FROM plays p WHERE p.send_id=s.id) plays,
       (SELECT COUNT(*) FROM downloads d WHERE d.send_id=s.id) downloads,
-      r.sheet_status
+      CASE WHEN ?='dj' THEN r.dojo_status ELSE r.sheet_status END sheet_status
     FROM sends s LEFT JOIN feedback f ON f.send_id=s.id LEFT JOIN recipients r ON r.email=s.email
-    WHERE s.campaign_id=? AND s.is_test=0 ORDER BY s.id`, id);
+    WHERE s.campaign_id=? AND s.is_test=0 ORDER BY s.id`, labelOf(c.label).key, id);
   const tests = await all(env, 'SELECT email, sent_at, status, error FROM sends WHERE campaign_id=? AND is_test=1 ORDER BY id DESC LIMIT 10', id);
   return {
-    campaign: c, release: Object.assign({}, release, { art: artUrl(env, release) }),
+    campaign: Object.assign({}, c, { label: labelOf(c.label).key, labelName: labelOf(c.label).name, column: labelOf(c.label).col }), release: Object.assign({}, release, { art: artUrl(env, release) }),
     tracks: tracks.map((t) => ({ id: t.id, pos: t.pos, title: t.title, mix: t.mix, wav: !!t.wav_key, wavSize: t.wav_size, mp3: !!t.mp3_key, mp3Size: t.mp3_size })),
     sends: sends.map((s) => Object.assign(s, { plays: s.plays ? s.plays.split(',').map(Number) : [] })), tests
   };
@@ -597,11 +629,13 @@ async function startSend(env, id, b) {
   if (problems.length) fail(400, problems.join(' '));
   let when = null;
   if (b.scheduleAt) { when = new Date(b.scheduleAt); if (isNaN(when) || when < Date.now() - 60e3) fail(400, 'Pick a time in the future.'); }
+  const lab = labelOf(ctx.c.label);
   const rows = await sheetRows(env);
+  needsH(rows, lab.key);
   await syncRecipients(env, rows);
   const exclude = new Set((b.exclude || []).map((e) => String(e).toLowerCase()));
-  const list = rows.filter(isOptedIn).filter((r) => !exclude.has(r.email));
-  if (!list.length) fail(400, 'No one is marked Opted In on the promo list (after the people you unticked).');
+  const list = rows.filter(isOptedIn(lab.key)).filter((r) => !exclude.has(r.email));
+  if (!list.length) fail(400, 'No one is marked Opted In for ' + lab.short + ' (column ' + lab.col + ') on the promo list, after the people you unticked.');
   if (b.expect != null && +b.expect !== list.length) fail(409, 'The promo list changed since you last checked: ' + list.length + ' people are Opted In now. Check the list again before sending.');
   const ids = new Map((await all(env, 'SELECT id, email FROM recipients')).map((r) => [r.email.toLowerCase(), r.id]));
   const stmts = [env.DB.prepare("DELETE FROM sends WHERE campaign_id=? AND is_test=0 AND status='queued'").bind(id)];

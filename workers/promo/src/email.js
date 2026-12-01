@@ -10,7 +10,10 @@ function fmtDate(d) {
   return isNaN(x) ? d : x.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 }
 
+/* o.label: 'sh' (Siteholder Records) or 'dj' (Dojostudio, black and white with its pixel logo). */
 export function renderEmail(o) {
+  const dj = o.label === 'dj', brand = dj ? 'Dojostudio' : 'Siteholder Records', short = dj ? 'Dojostudio' : 'Siteholder';
+  const accent = dj ? '#0e0f11' : '#2536ff';
   const hello = o.first ? o.first : 'there';
   const msg = String(o.message || '').replace(/\{first name\}/gi, hello).trim();
   const paras = msg.split(/\n{2,}/).map((p) => '<p style="margin:0 0 14px">' + esc(p).replace(/\n/g, '<br>') + '</p>').join('');
@@ -19,7 +22,7 @@ export function renderEmail(o) {
   const rows = o.tracks.map((t) => '<tr><td style="padding:8px 0;border-bottom:1px solid #d8dadd;font-size:14px;color:#0e0f11">' + esc(full(t)) + '</td></tr>').join('');
   const cta = o.streamOnly ? 'Listen now' : 'Listen &amp; download';
   const deadline = o.deadline ? '<p style="margin:16px 0 0;font-size:13px;color:#5b5f66;text-align:center">Feedback by ' + esc(fmtDate(o.deadline)) + ', please.</p>' : '';
-  const testBar = o.test ? '<tr><td style="background:#2536ff;color:#ffffff;font:600 12px Helvetica,Arial,sans-serif;padding:8px 16px;text-align:center">TEST EMAIL · only you received this</td></tr>' : '';
+  const testBar = o.test ? '<tr><td style="background:${accent};color:#ffffff;font:600 12px Helvetica,Arial,sans-serif;padding:8px 16px;text-align:center">TEST EMAIL · only you received this</td></tr>' : '';
 
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only"><title>${esc(subject)}</title></head>
 <body style="margin:0;padding:0;background:#f2f3f4">
@@ -27,10 +30,12 @@ export function renderEmail(o) {
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f2f3f4"><tr><td align="center" style="padding:24px 12px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border:1px solid #d8dadd;border-radius:6px;overflow:hidden">
 ${testBar}
-<tr><td style="padding:32px 32px 8px;text-align:center"><span style="font:800 13px Helvetica,Arial,sans-serif;letter-spacing:.16em;color:#0e0f11">SITEHOLDER RECORDS</span></td></tr>
+<tr><td style="padding:32px 32px 8px;text-align:center">${dj
+  ? `<img src="${esc(o.logo)}" width="170" height="30" alt="dojostudio" style="display:block;margin:0 auto;width:170px;height:30px;border:0">`
+  : '<span style="font:800 13px Helvetica,Arial,sans-serif;letter-spacing:.16em;color:#0e0f11">SITEHOLDER RECORDS</span>'}</td></tr>
 ${o.art ? `<tr><td style="padding:20px 32px 0;text-align:center"><img src="${esc(o.art)}" width="240" height="240" alt="${esc(r.title)}" style="display:block;margin:0 auto;width:240px;height:240px;border-radius:4px;object-fit:cover"></td></tr>` : ''}
 <tr><td style="padding:22px 32px 0;text-align:center;font-family:Helvetica,Arial,sans-serif">
-<p style="margin:0;font:500 12px Menlo,Consolas,monospace;color:#2536ff;letter-spacing:.06em">${esc(r.cat)} · SITEHOLDER</p>
+<p style="margin:0;font:500 12px Menlo,Consolas,monospace;color:${dj ? '#5b5f66' : accent};letter-spacing:.06em">${esc(r.cat)} · ${short.toUpperCase()}</p>
 <h1 style="margin:6px 0 0;font-size:28px;line-height:1.15;color:#0e0f11">${esc(r.title)}</h1>
 <p style="margin:4px 0 0;font-size:18px;font-weight:600;color:#0e0f11">${esc(r.artist)}</p>
 ${r.release_date ? `<p style="margin:4px 0 0;font-size:13px;color:#5b5f66">Out ${esc(fmtDate(r.release_date))}</p>` : ''}
@@ -41,16 +46,16 @@ ${r.release_date ? `<p style="margin:4px 0 0;font-size:13px;color:#5b5f66">Out $
 <tr><td style="padding:24px 32px 0"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-top:1px solid #d8dadd;font-family:Helvetica,Arial,sans-serif">${rows}</table></td></tr>
 <tr><td style="padding:26px 32px 30px;font:12px/1.6 Helvetica,Arial,sans-serif;color:#5b5f66;text-align:center">
 This link is just for you. Please don't forward it.<br>
-You're getting this because you opted in to Siteholder Records promos.<br>
-<a href="${esc(o.unsub)}" style="color:#5b5f66">Unsubscribe</a> · <a href="${esc(o.site)}" style="color:#5b5f66">siteholderrecords.com</a>${o.postal ? '<br>' + esc(o.postal) : ''}
+You're getting this because you opted in to ${brand} promos.<br>
+<a href="${esc(o.unsub)}" style="color:#5b5f66">Unsubscribe${dj ? ' from Dojostudio' : ''}</a> · ${dj ? 'Sent by Siteholder Records for Dojostudio' : `<a href="${esc(o.site)}" style="color:#5b5f66">siteholderrecords.com</a>`}${o.postal ? '<br>' + esc(o.postal) : ''}
 </td></tr>
 </table></td></tr></table></body></html>`;
 
   const text = [
-    'SITEHOLDER RECORDS', '', r.cat + ' · ' + r.artist + ' · ' + r.title, r.release_date ? 'Out ' + fmtDate(r.release_date) : '', '',
+    brand.toUpperCase(), '', r.cat + ' · ' + r.artist + ' · ' + r.title, r.release_date ? 'Out ' + fmtDate(r.release_date) : '', '',
     msg, '', (o.streamOnly ? 'Listen: ' : 'Listen & download: ') + o.link, o.deadline ? 'Feedback by ' + fmtDate(o.deadline) + ', please.' : '', '',
     o.tracks.map((t, i) => (i + 1) + '. ' + full(t)).join('\n'), '',
-    "This link is just for you. Please don't forward it.", 'Unsubscribe: ' + o.unsub, o.postal || ''
+    "This link is just for you. Please don't forward it.", 'Unsubscribe' + (dj ? ' from Dojostudio' : '') + ': ' + o.unsub, dj ? 'Sent by Siteholder Records for Dojostudio' : '', o.postal || ''
   ].filter((l, i, a) => !(l === '' && a[i - 1] === '')).join('\n');
 
   return { subject, html, text };

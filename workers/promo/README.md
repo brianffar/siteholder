@@ -16,6 +16,7 @@ Brian and Billy run it from `/admin/promo/` (behind the existing Cloudflare Acce
 Rules it follows:
 - Only column D = "Opted In" gets a promo. The Sheet is read again when you press Send **and** again as each batch goes out.
 - Unsubscribes and spam complaints set column D to "Opted Out". Hard bounces set it to "Bounced". Nothing else in the Sheet changes.
+- **Labels.** Each campaign is Siteholder or Dojostudio (Billy's label). Both send from info@siteholderrecords.com. Dojostudio campaigns go to column H = "Opted In", show the Dojostudio logo (`/images/dojostudio-logo.png` in the email, inline SVG on the page) in black and white, and come from the sender name "Dojostudio". A Dojostudio unsubscribe sets only column H to "Opted Out"; a Siteholder one only column D. A hard bounce sets both D and H to "Bounced".
 - Test sends are kept apart from real stats, and Send stays locked until a test has gone out.
 - Downloads unlock only after feedback, through signed links that expire (7, 14 or 30 days, per campaign).
 - No email addresses, keys or Sheet IDs live in this public repo.
@@ -46,6 +47,14 @@ Set each with `npx wrangler secret put NAME` from this folder.
 8. Brevo → Transactional → Settings → Webhooks: add `https://siteholderrecords.com/promo/hooks/brevo/<HOOK_SECRET>` with the events
    delivered, opened, hard bounce, soft bounce, blocked, spam, invalid email and unsubscribed.
 9. Check that `https://siteholderrecords.com/admin/api/promo` asks for the admin login (Access), then send a test to your own address.
+
+## Adding labels to an existing setup (once, December 2026)
+
+1. `npx wrangler d1 execute siteholder-promo --remote --file migrations/001-labels.sql` (adds the label columns).
+2. Paste the new `apps-script/promo-list.gs` into the Apps Script project, then **Deploy > Manage deployments > edit (pencil) > Version: New version > Deploy**. Editing the existing deployment keeps the same web app URL, so SHEET_URL doesn't change.
+3. `npx wrangler deploy`.
+
+Until step 2 is done, Dojostudio campaigns stop with a message asking for the script update, and Siteholder campaigns keep working.
 
 ## Local testing (nothing touches Cloudflare, Brevo or the Sheet)
 
