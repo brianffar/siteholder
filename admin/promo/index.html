@@ -141,7 +141,7 @@ function loadList() {
     list = l;
     var drafts = l.filter(function (c) { return c.status === 'draft'; }), real = l.filter(function (c) { return c.status !== 'draft'; });
     $('drafts').innerHTML = drafts.length ? '<section class="panel" style="margin-top:16px"><div class="ph"><h2>Drafts</h2><span class="muted">not sent yet</span></div><ul class="drafts">' +
-      drafts.map(function (c) { return '<li><a href="new/?id=' + c.id + '"><span><b>' + esc(c.cat) + '</b> · ' + (c.label === 'dj' ? 'Dojostudio · ' : '') + ' + esc(c.artist + ' · ' + c.title) + '</span><span class="note">Edit →</span></a></li>'; }).join('') + '</ul></section>' : '';
+      drafts.map(function (c) { return '<li><a href="new/?id=' + c.id + '"><span><b>' + esc(c.cat) + '</b> · ' + (c.label === 'dj' ? 'Dojostudio · ' : '') + esc(c.artist + ' · ' + c.title) + '</span><span class="note">Edit →</span></a></li>'; }).join('') + '</ul></section>' : '';
     var sel = $('campaign');
     sel.hidden = !real.length;
     sel.innerHTML = real.map(function (c) { return '<option value="' + c.id + '">' + esc(c.cat + ' · ' + (c.label === 'dj' ? 'Dojostudio · ' : '') + c.artist + ' · ' + c.title) + (c.status !== 'sent' ? ' (' + c.status + ')' : '') + '</option>'; }).join('');
