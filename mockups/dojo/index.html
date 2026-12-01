@@ -50,7 +50,8 @@ h1 { font-size: clamp(32px, 6vw, 52px); font-weight: 800; font-stretch: 92%; lin
 .mail { background: #f4f4f2; padding: 14px 10px; }
 .mail .card { background: #fff; border: 1px solid #dcdcd8; border-radius: 4px; padding: 26px 22px 22px; color: #111; font-family: Helvetica, Arial, sans-serif; }
 .wm { display: block; text-align: center; font: 800 15px/1 var(--display); letter-spacing: .34em; color: #111; }
-.wm.ph::after { content: "LOGO HERE"; display: block; font: 500 9px var(--mono); letter-spacing: .08em; color: #a3a39c; margin-top: 6px; }
+.djlogo { display: block; height: auto; aspect-ratio: 768 / 136; }
+.mail .djlogo { width: 150px; margin: 0 auto; color: #111; }
 .mail .art, .page .art { display: block; width: 190px; height: 190px; margin: 20px auto 0; border-radius: 2px; }
 .mail .cat { text-align: center; margin-top: 18px; font: 500 11px Menlo, Consolas, monospace; letter-spacing: .08em; color: #6b6b64; }
 .mail h3 { text-align: center; font-size: 23px; line-height: 1.15; margin-top: 6px; }
@@ -65,8 +66,7 @@ h1 { font-size: clamp(32px, 6vw, 52px); font-weight: 800; font-stretch: 92%; lin
 /* the Dojostudio promo page (dark by default; experimental label) */
 .page { background: #0b0b0a; color: #ecece6; font-family: var(--display); padding-bottom: 18px; }
 .page .bar { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; border-bottom: 1px solid #262622; }
-.page .bar .wm { color: #ecece6; font-size: 13px; text-align: left; }
-.page .bar .wm.ph::after { color: #6f6f66; }
+.page .bar .djlogo { width: 104px; color: #ecece6; }
 .page .bar .t { font: 500 10px var(--mono); letter-spacing: .08em; color: #8f8f86; text-transform: uppercase; }
 .page .hero { padding: 0 16px; }
 .page .cat { font: 500 11px var(--mono); letter-spacing: .06em; color: #c9c9bd; margin-top: 18px; }
@@ -89,7 +89,9 @@ h1 { font-size: clamp(32px, 6vw, 52px); font-weight: 800; font-stretch: 92%; lin
 </style>
 </head>
 <body>
-<div class="wrap mockbar"><span>MOCK-UP · Dojostudio promos in the Siteholder promo pool · sample release, placeholder logo · nothing here sends anything</span></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="djlogo" viewBox="0 0 768 136"><path d="M185 0h20v18h-20zM58 0h20v19h-20zM623 0h19v19h-19zM420 0h19v19h-19zM657 0h19v19h-19zM185 18h19v1h-19zM331 19h53v1h-53zM386 19h1v1h-1zM239 19h37v1h-37zM402 19h14v1h-14zM417 19h39v1h-39zM478 19h10v1h-10zM711 19h33v1h-33zM585 19h57v1h-57zM474 19h3v1h-3zM21 19h2v1h-2zM24 19h32v1h-32zM745 19h2v1h-2zM489 19h2v1h-2zM57 19h21v1h-21zM112 19h37v1h-37zM532 19h17v1h-17zM19 20h59v12h-59zM20 32h58v1h-58zM400 20h58v18h-58zM111 20h39v18h-39zM710 20h39v18h-39zM330 20h59v18h-59zM19 33h59v5h-59zM584 20h58v19h-58zM238 20h39v19h-39zM330 38h58v1h-58zM710 38h38v1h-38zM20 38h58v1h-58zM401 38h57v1h-57zM112 38h38v1h-38zM691 39h19v1h-19zM185 39h19v1h-19zM150 39h19v1h-19zM311 39h39v19h-39zM350 58h38v1h-38zM277 39h19v36h-19zM277 75h20v1h-20zM92 39h19v38h-19zM150 40h20v37h-20zM690 40h20v37h-20zM350 59h39v18h-39zM531 20h19v58h-19zM473 20h19v58h-19zM58 39h20v39h-20zM0 39h19v39h-19zM565 39h19v39h-19zM749 39h19v39h-19zM623 39h19v39h-19zM219 39h19v39h-19zM420 39h19v39h-19zM277 76h19v2h-19zM93 77h18v1h-18zM349 77h39v1h-39zM150 77h19v1h-19zM691 77h18v1h-18zM112 78h38v1h-38zM19 78h59v18h-59zM238 78h39v18h-39zM710 78h39v18h-39zM111 79h39v17h-39zM657 39h19v58h-19zM492 78h58v19h-58zM584 78h58v19h-58zM311 78h58v19h-58zM439 78h19v19h-19zM710 96h38v1h-38zM239 96h38v1h-38zM112 96h38v1h-38zM20 96h57v1h-57zM185 40h20v76h-20zM192 116h8v1h-8zM202 116h1v1h-1zM185 116h6v1h-6zM166 117h19v19h-19z"/></symbol></svg>
+
+<div class="wrap mockbar"><span>MOCK-UP · Dojostudio promos in the Siteholder promo pool · sample release · nothing here sends anything</span></div>
 <main class="wrap">
   <p class="eyebrow">Siteholder Records · Promo pool</p>
   <h1>Dojostudio promos</h1>
@@ -107,14 +109,14 @@ h1 { font-size: clamp(32px, 6vw, 52px); font-weight: 800; font-stretch: 92%; lin
 
   <section class="part" aria-labelledby="p2">
     <h2 id="p2"><span class="n">02</span>What a DJ sees</h2>
-    <p class="why">The email and the private promo page for a Dojostudio release. Black and white with the logo on top, until Billy's logo and colours go in.</p>
+    <p class="why">The email and the private promo page for a Dojostudio release. Black and white with the Dojostudio logo on top.</p>
     <div class="frames">
       <div class="phone"><p class="cap">The email</p><div class="screen">
-        <div class="mailhdr"><b>Promo: Sample Artist · Untitled Study [DOJO001]</b>From: <strong>Dojostudio</strong> &lt;info@siteholderrecords.com&gt;</div>
+        <div class="mailhdr"><b>Promo: Sample Artist · Untitled Study [DOJ001]</b>From: <strong>Dojostudio</strong> &lt;info@siteholderrecords.com&gt;</div>
         <div class="mail"><div class="card">
-          <span class="wm ph">DOJOSTUDIO</span>
+          <svg class="djlogo" viewBox="0 0 768 136" role="img" aria-label="dojostudio"><use href="#djlogo" fill="currentColor"/></svg>
           <svg class="art" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" fill="#111"/><g fill="none" stroke="#ecece6" stroke-width=".6"><circle cx="50" cy="50" r="34"/><circle cx="50" cy="50" r="26"/><circle cx="50" cy="50" r="18"/><circle cx="50" cy="50" r="10"/><path d="M8 50h84M50 8v84" opacity=".35"/></g></svg>
-          <p class="cat">DOJO001 · DOJOSTUDIO</p>
+          <p class="cat">DOJ001 · DOJOSTUDIO</p>
           <h3>Untitled Study</h3>
           <p class="by">Sample Artist</p>
           <p class="body">Hi Alex,<br><br>New from Dojostudio, Billy's experimental label. Your private link has every track to stream. Leave a quick rating and the WAVs and MP3s are yours to download.<br><br>Billy</p>
@@ -125,10 +127,10 @@ h1 { font-size: clamp(32px, 6vw, 52px); font-weight: 800; font-stretch: 92%; lin
       </div></div>
       <div class="phone"><p class="cap">The private promo page</p><div class="screen">
         <div class="page">
-          <div class="bar"><span class="wm ph">DOJOSTUDIO</span><span class="t">Promo · Private link</span></div>
+          <div class="bar"><svg class="djlogo" viewBox="0 0 768 136" role="img" aria-label="dojostudio"><use href="#djlogo" fill="currentColor"/></svg><span class="t">Promo · Private link</span></div>
           <div class="hero">
             <svg class="art" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" fill="#1b1b19"/><g fill="none" stroke="#ecece6" stroke-width=".6"><circle cx="50" cy="50" r="34"/><circle cx="50" cy="50" r="26"/><circle cx="50" cy="50" r="18"/><circle cx="50" cy="50" r="10"/><path d="M8 50h84M50 8v84" opacity=".35"/></g></svg>
-            <p class="cat">DOJO001 · DOJOSTUDIO</p>
+            <p class="cat">DOJ001 · DOJOSTUDIO</p>
             <h3>Untitled Study</h3>
             <p class="by">Sample Artist</p>
             <p class="hello">Hi Alex, this link is just for you.</p>
@@ -154,8 +156,8 @@ h1 { font-size: clamp(32px, 6vw, 52px); font-weight: 800; font-stretch: 92%; lin
       <li><b>Dashboard:</b> one dashboard, each campaign shows its label. Quotes and "Supported by" lists stay per campaign.</li>
       <li><b>Access:</b> Billy logs in to /admin with his own email once it's added to the Cloudflare login rule.</li>
     </ul>
-    <div class="ask"><h3>Needed from Billy</h3>
-      <ul class="list"><li>The Dojostudio logo as a PNG, ideally on a transparent background.</li><li>How the sender name should read: "Dojostudio" (shown above) or "Dojostudio via Siteholder".</li><li>Any colour he wants for buttons and accents, or keep it black and white.</li><li>A catalog number format, e.g. DOJO001.</li></ul>
+    <div class="ask"><h3>Settled with Billy</h3>
+      <ul class="list"><li><b>Logo:</b> the dojostudio pixel logo, shown above.</li><li><b>Sender name:</b> Dojostudio &lt;info@siteholderrecords.com&gt;.</li><li><b>Colours:</b> black and white for now.</li><li><b>Catalog numbers:</b> DOJ001, DOJ002 and so on.</li></ul>
     </div>
   </section>
 </main>
