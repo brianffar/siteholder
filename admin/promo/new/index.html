@@ -384,6 +384,8 @@ function fileBadges(t, i) {
   return h;
 }
 function renderTracks() {
+  /* Rebuilding the list replaces its text boxes, so keep the cursor where it was (a save or upload can finish while typing). */
+  var a = document.activeElement, keep = a && a.id && $('trackEd').contains(a) ? {id: a.id, s: a.selectionStart, e: a.selectionEnd} : null;
   $('trackNote').textContent = S.src === 'new' ? 'Type each track in the order it should play, or drop the WAVs first and the names are filled in from the file names.' : 'Filled in from the catalog. Change anything for this promo only; the public catalog stays as it is.';
   $('trackEd').innerHTML = S.rows.map(function (t, i) {
     return '<li data-i="' + i + '"><span class="num">' + String(i + 1).padStart(2, '0') + '</span>' +
@@ -394,6 +396,7 @@ function renderTracks() {
       '<button type="button" class="ic" data-op="del" aria-label="Remove track ' + (i + 1) + '">' + DEL + '</button></span>' +
       '<span class="files" id="fs' + i + '">' + fileBadges(t, i) + '</span></li>';
   }).join('') || '<li class="note">No tracks yet.</li>';
+  if (keep && $(keep.id)) { var f = $(keep.id); f.focus({preventScroll: true}); try { f.setSelectionRange(keep.s, keep.e); } catch (x) {} }
   renderPicked(); summary();
 }
 function renderFiles(i) { var el = $('fs' + i); if (el) el.innerHTML = fileBadges(S.rows[i], i); summary(); }
@@ -580,7 +583,7 @@ function save() {
     history.replaceState(null, '', '?id=' + S.id); $('delBtn').hidden = false; $('pageTitle').textContent = 'Edit draft';
     sentRows.forEach(function (t, i) { var s = d.tracks[i]; if (s) { t.id = s.id; t.wav = s.wav; t.mp3 = s.mp3; t.wavSize = s.wavSize; t.mp3Size = s.mp3Size; } });
     if (d.release.art && S.src === 'new') S.art = d.release.art;
-    saving = null; if (!isDirty) markSaved(); renderTracks(); return d;
+    saving = null; if (!isDirty) markSaved(); S.rows.forEach(function (t, i) { renderFiles(i); }); renderPicked(); return d;
   }, function (e) { saving = null; isDirty = true; $('saveState').innerHTML = '<span class="bad">Not saved: ' + esc(e.message) + '</span>'; throw e; });
   return saving;
 }
