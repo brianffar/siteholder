@@ -655,7 +655,7 @@ function summary() {
   var sched = $('schedule').checked;
   $('summary').innerHTML = [
     ['Label', esc(L().name)],
-    ['Release', r.title ? esc(r.cat + ' · ' + r.title) : '<span class="todo">Not chosen</span>'],
+    ['Release', r.title ? esc(r.cat + ' · ' + (r.artist ? r.artist + ' · ' : '') + r.title) : '<span class="todo">Not chosen</span>'],
     ['Files', rows.length && ready === rows.length ? '<span class="done">' + ready + ' of ' + rows.length + ' ready</span>' : '<span class="todo">' + ready + ' of ' + rows.length + ' ready</span>'],
     ['Downloads', so ? 'Stream only' : 'After feedback, ' + $('expiry').value + ' days'],
     ['Recipients', S.people ? reach() + ' opted in' : '<span class="todo">Not checked</span>'],
