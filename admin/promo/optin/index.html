@@ -100,8 +100,8 @@ var S = null, cfg = {}, timer = null;
 function tile(k, v, s) { return '<div class="tile"><div class="k">' + k + '</div><div class="v">' + v + '</div>' + (s ? '<div class="s">' + s + '</div>' : '') + '</div>'; }
 function render() {
   var n = S.stats;
-  $('tiles').innerHTML = tile('Still to ask', S.eligible, 'marked Sent, not emailed yet') + tile('Emailed', n.sent + n.queued + n.bounced, n.queued ? n.queued + ' on the way' : (n.opened ? n.opened + ' opened' : '')) +
-    tile('Yes', n.yes, 'now Opted In') + tile('No thanks', n.no, 'now Opted Out') + tile('Didn’t arrive', n.bounced + n.failed, n.bounced ? n.bounced + ' bounced' : '');
+  $('tiles').innerHTML = tile('Still to ask', S.eligible, 'marked Sent, not emailed yet') + tile('Emailed', n.sent + n.queued + n.bounced + n.blocked, n.queued ? n.queued + ' on the way' : (n.opened ? n.opened + ' opened' : '')) +
+    tile('Yes', n.yes, 'now Opted In') + tile('No thanks', n.no, 'now Opted Out') + tile('Didn’t arrive', n.bounced + n.blocked + n.failed, n.bounced + n.blocked ? n.bounced + n.blocked + ' marked in the Sheet' : '');
   var why = !S.scriptReady ? 'Update the promo list Sheet script first, so a “Yes” can write Opted In.' : !S.tested ? 'Send a test to yourself first.' :
     !S.eligible ? (n.total ? 'Everyone marked Sent has had the reminder.' : 'No one is marked Sent in column D.') : (!cfg.postal && !cfg.dev) ? 'Add the postal address for the footer first.' : '';
   $('sendBtn').disabled = !!why;
@@ -115,7 +115,7 @@ function render() {
   }).join('') + '</tbody></table>';
   $('problemsBox').hidden = !S.problems.length;
   $('problems').innerHTML = '<table><thead><tr><th>Name</th><th>Email</th><th>Why</th></tr></thead><tbody>' + S.problems.map(function (p) {
-    return '<tr><td>' + esc(p.first_name || '') + '</td><td class="e">' + esc(p.email) + '</td><td>' + esc(p.status === 'bounced' ? 'Bounced (marked in the Sheet)' : p.error || 'Failed') + '</td></tr>';
+    return '<tr><td>' + esc(p.first_name || '') + '</td><td class="e">' + esc(p.email) + '</td><td>' + esc(p.status === 'bounced' ? 'Bounced (marked in the Sheet)' : p.status === 'blocked' ? (p.error || 'Blocked by Brevo') + ' (marked in the Sheet)' : p.error || 'Failed') + '</td></tr>';
   }).join('') + '</tbody></table>';
   clearTimeout(timer); if (n.queued) timer = setTimeout(load, 20000);
 }

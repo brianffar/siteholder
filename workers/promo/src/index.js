@@ -391,7 +391,10 @@ async function brevoHook(req, env, ctx, secret) {
     else if (/hard_?bounce|invalid_email/.test(type)) {
       await run(env, "UPDATE sends SET status='bounced', error=? WHERE id=?", String(ev.reason || 'Address bounced').slice(0, 300), s.id);
       if (!s.is_test) await queueSheetWrite(env, ctx, s.email, 'Bounced', 'Brevo ' + type, ['D', 'H']);
-    } else if (type === 'blocked') await run(env, "UPDATE sends SET status='failed', error=? WHERE id=?", 'Blocked by Brevo: ' + String(ev.reason || '').slice(0, 250), s.id);
+    } else if (type === 'blocked') {
+      await run(env, "UPDATE sends SET status='failed', error=? WHERE id=?", 'Blocked by Brevo: ' + String(ev.reason || '').slice(0, 250), s.id);
+      if (!s.is_test) await sheetForBlock(env, ctx, s.email, ev.reason, [labelOf(s.label).col]);
+    }
     else if (/spam|complaint|unsubscri/.test(type) && !s.unsubscribed_at) {
       await run(env, 'UPDATE sends SET unsubscribed_at=? WHERE id=?', at, s.id);
       if (!s.is_test) await queueSheetWrite(env, ctx, s.email, 'Opted Out', 'Brevo ' + type, [labelOf(s.label).col]);
@@ -745,6 +748,14 @@ async function optinAnswer(req, env, ctx, token, ans) {
     : shPage('Take you off the list?', '<h1>Take you off the list?</h1><p>You won’t get Siteholder promos.</p><form method="post"><button class="btn" type="submit">Take me off</button></form>'));
 }
 
+/* Brevo refuses addresses on its blocklist. "unsubscribed user" -> Opted Out (unsubCols);
+   anything else ("blacklist user": an earlier hard bounce) -> Bounced in D and H, like a bounce. */
+async function sheetForBlock(env, ctx, email, reason, unsubCols) {
+  const r = String(reason || '');
+  if (/unsubscri/i.test(r)) await queueSheetWrite(env, ctx, email, 'Opted Out', 'Brevo blocked: ' + r.slice(0, 200), unsubCols);
+  else await queueSheetWrite(env, ctx, email, 'Bounced', 'Brevo blocked: ' + r.slice(0, 200), ['D', 'H']);
+}
+
 async function optinByEvent(env, token, mid) {
   if (TOKEN.test(token)) { const o = await one(env, 'SELECT * FROM optin_sends WHERE token=?', token); if (o) return o; }
   return mid ? one(env, 'SELECT * FROM optin_sends WHERE message_id=?', mid) : null;
@@ -756,7 +767,10 @@ async function optinEvent(env, ctx, o, type, ev) {
   else if (/hard_?bounce|invalid_email/.test(type)) {
     await run(env, "UPDATE optin_sends SET status='bounced', error=? WHERE id=?", String(ev.reason || 'Address bounced').slice(0, 300), o.id);
     if (!o.is_test) await queueSheetWrite(env, ctx, o.email, 'Bounced', 'Brevo ' + type + ' (opt-in reminder)', ['D', 'H']);
-  } else if (type === 'blocked') await run(env, "UPDATE optin_sends SET status='failed', error=? WHERE id=?", 'Blocked by Brevo: ' + String(ev.reason || '').slice(0, 250), o.id);
+  } else if (type === 'blocked') {
+    await run(env, "UPDATE optin_sends SET status='blocked', error=? WHERE id=?", 'Blocked by Brevo: ' + String(ev.reason || '').slice(0, 250), o.id);
+    if (!o.is_test) await sheetForBlock(env, ctx, o.email, ev.reason, ['D']);
+  }
   else if (/spam|complaint|unsubscri/.test(type) && o.answer !== 'out') {
     await run(env, "UPDATE optin_sends SET answer='out', answered_at=? WHERE id=?", at, o.id);
     if (!o.is_test) await queueSheetWrite(env, ctx, o.email, 'Opted Out', 'Brevo ' + type + ' (opt-in reminder)', ['D']);
@@ -769,7 +783,7 @@ async function optinStatus(env) {
   const had = new Set((await all(env, 'SELECT DISTINCT email FROM optin_sends WHERE is_test=0')).map((r) => r.email));
   const counts = {}; rows.forEach((r) => { const k = r.status || '(blank)'; counts[k] = (counts[k] || 0) + 1; });
   const n = await one(env, `SELECT COUNT(*) total,
-      SUM(status IN ('queued','sending')) queued, SUM(status='sent') sent, SUM(status='skipped') skipped, SUM(status='failed') failed, SUM(status='bounced') bounced,
+      SUM(status IN ('queued','sending')) queued, SUM(status='sent') sent, SUM(status='skipped') skipped, SUM(status='failed') failed, SUM(status='bounced') bounced, SUM(status='blocked') blocked,
       SUM(delivered_at IS NOT NULL) delivered, SUM(opened_at IS NOT NULL) opened, SUM(answer='in') yes, SUM(answer='out') no
     FROM optin_sends WHERE is_test=0`);
   for (const k in n) n[k] = n[k] || 0;
@@ -779,7 +793,7 @@ async function optinStatus(env) {
     tested: !!await one(env, "SELECT 1 FROM optin_sends WHERE is_test=1 AND status='sent'"),
     stats: n,
     answers: await all(env, 'SELECT first_name, email, answer, answered_at FROM optin_sends WHERE is_test=0 AND answer IS NOT NULL ORDER BY answered_at DESC LIMIT 300'),
-    problems: await all(env, "SELECT first_name, email, status, error FROM optin_sends WHERE is_test=0 AND status IN ('failed','bounced') ORDER BY id LIMIT 300")
+    problems: await all(env, "SELECT first_name, email, status, error FROM optin_sends WHERE is_test=0 AND status IN ('failed','bounced','blocked') ORDER BY id LIMIT 300")
   };
 }
 
