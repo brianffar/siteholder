@@ -56,6 +56,13 @@ Set each with `npx wrangler secret put NAME` from this folder.
 
 Until step 2 is done, Dojostudio campaigns stop with a message asking for the script update, and Siteholder campaigns keep working.
 
+## Opt-in reminder (/admin/promo/optin/)
+
+One email, "Still want Siteholder promos?", to everyone still marked Sent in column D. It sends through Brevo, 40 every 5 minutes.
+Each button opens a page with one confirm button, so mail scanners that open links can't answer for anyone.
+Yes sets D to Opted In, No thanks to Opted Out; a bounce marks D and H Bounced. Test taps never touch the Sheet.
+Setup, once: apply `migrations/002-optin.sql` to the live database, and redeploy the Sheet script as version 3 (it now accepts "Opted In").
+
 ## Local testing (nothing touches Cloudflare, Brevo or the Sheet)
 
 Create `.dev.vars` (ignored by git) with `DEV=1`, `FAKE_MAIL=1`, `FAKE_SHEET=1`, `LINK_SECRET=...`, `HOOK_SECRET=...` and

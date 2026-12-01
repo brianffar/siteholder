@@ -13,13 +13,14 @@
  *   A Email · B First Name · C Last Name · D Status for Siteholder ("Opted In", "Opted Out", "Bounced", "Sent", ...)
  *   H Dojostudio (Billy's label: "Opted In", "Opted Out", "Bounced")
  *
- * GET  ?action=list&secret=...                          -> {ok, version:2, rows:[{email, first, last, status, dojo}]}
- * POST {secret, action:'set', column:'D'|'H', email, status} -> sets that column for that email. Only "Opted Out" or "Bounced".
+ * GET  ?action=list&secret=...                          -> {ok, version:3, rows:[{email, first, last, status, dojo}]}
+ * POST {secret, action:'set', column:'D'|'H', email, status} -> sets that column for that email. Only "Opted In", "Opted Out" or "Bounced".
  * POST {secret, action:'status', email, status}         -> older form, column D only.
  * Nothing else in the Sheet is ever changed.
  */
 var TAB = 'Contacts';
-var ALLOWED = ['Opted Out', 'Bounced'];
+/* "Opted In" is written only when someone taps "Yes, keep me on the list" in the opt-in reminder (version 3). */
+var ALLOWED = ['Opted In', 'Opted Out', 'Bounced'];
 var COLUMNS = {D: 4, H: 8};
 
 function out_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
@@ -46,7 +47,7 @@ function doGet(e) {
       var email = String(r[0]).trim();
       if (email) rows.push({email: email, first: r[1], last: r[2], status: String(r[3] || '').trim(), dojo: String(r[7] || '').trim()});
     });
-    return out_({ok: true, version: 2, rows: rows});
+    return out_({ok: true, version: 3, rows: rows});
   } catch (x) {
     return out_({ok: false, error: String(x.message || x)});
   }

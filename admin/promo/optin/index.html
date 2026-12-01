@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Opt-in Reminder · Siteholder Admin</title>
+<link rel="icon" href="/favicon.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../promo.css">
+<script src="../theme.js"></script>
+<style>
+.wrap { max-width: 980px; }
+.crumbs { font-size: 14px; color: var(--muted); }
+.crumbs a { text-decoration: none; }
+h1 { font-size: clamp(28px, 4vw, 40px); font-weight: 800; font-stretch: 92%; line-height: 1.05; margin-top: 6px; }
+.lede { color: var(--muted); margin-top: 8px; max-width: 640px; }
+.tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 22px; }
+@media (min-width: 700px) { .tiles { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+.tile { background: var(--surface); border: 1px solid var(--line); border-radius: 4px; padding: 14px 16px; min-width: 0; }
+.tile .k { font-family: var(--mono); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.tile .v { font-size: 30px; font-weight: 700; line-height: 1.1; margin-top: 6px; font-variant-numeric: tabular-nums; }
+.tile .s { font-size: 13px; color: var(--muted); }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 4px; padding: 18px 20px; margin-top: 16px; min-width: 0; }
+.panel h2 { font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.panel p { margin-top: 8px; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; align-items: center; }
+.row input { flex: 1 1 260px; min-width: 0; padding: 9px 12px; border: 1.5px solid var(--line); border-radius: 2px; background: var(--bg); color: var(--ink); font: inherit; }
+.row input:focus { border-color: var(--ink); outline: none; }
+.note { font-size: 13px; color: var(--muted); }
+.alert { border: 1.5px solid var(--bad); color: var(--bad); border-radius: 4px; padding: 12px 14px; margin-top: 16px; }
+.ok { color: var(--good); } .bad { color: var(--bad); }
+table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 14px; }
+th, td { text-align: left; padding: 8px 8px 8px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-family: var(--mono); font-size: 11px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+td.e { overflow-wrap: anywhere; }
+.toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--ink); color: var(--on-ink); padding: 12px 18px; border-radius: 3px; font-size: 14px; max-width: calc(100% - 32px); z-index: 20; }
+dialog { border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--ink); padding: 26px; max-width: min(480px, calc(100% - 32px)); }
+dialog::backdrop { background: rgba(0,0,0,.55); }
+dialog h3 { font-size: 20px; }
+dialog p { margin-top: 10px; color: var(--muted); }
+dialog .acts { display: flex; gap: 8px; justify-content: flex-end; margin-top: 22px; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap"><a href="/" aria-label="Siteholder Records"><span class="logo"></span></a><span class="tag">Admin</span></div></header>
+
+<main class="wrap">
+  <p class="crumbs"><a href="/admin/">Admin</a> / <a href="../">Promo pool</a> / Opt-in reminder</p>
+  <h1>Opt-in reminder</h1>
+  <p class="lede">One email, “Still want Siteholder promos?”, to everyone still marked Sent in column D. A “Yes” sets them to Opted In, “No thanks” to Opted Out.</p>
+  <div id="banner"></div>
+  <div class="tiles" id="tiles"></div>
+
+  <section class="panel">
+    <h2>1 · Send a test</h2>
+    <p class="note">Goes only to the addresses you enter. Check it lands in the inbox, not spam, and try the buttons (a test tap never changes the Sheet).</p>
+    <div class="row"><label class="sr" for="testTo">Test addresses</label><input id="testTo" type="text" placeholder="you@example.com, another@example.com" autocomplete="email"><button class="btn small" id="testBtn" type="button">Send test</button></div>
+    <p class="note" id="testOut"></p>
+  </section>
+
+  <section class="panel">
+    <h2>2 · Send to the list</h2>
+    <p class="note" id="sendHint">Checking the promo list…</p>
+    <div class="row"><button class="btn solid" id="sendBtn" type="button" disabled>Send</button><button class="btn small" id="retryBtn" type="button" style="display:none"></button><button class="btn small" id="refresh" type="button">Check again</button></div>
+  </section>
+
+  <section class="panel" id="answersBox" hidden><h2>Answers</h2><div id="answers"></div></section>
+  <section class="panel" id="problemsBox" hidden><h2>Didn’t arrive</h2><div id="problems"></div></section>
+</main>
+
+<footer class="footer"><div class="wrap"><span>Siteholder Records · Admin</span><span id="who"></span></div></footer>
+<div class="toast" id="toast" hidden role="status"></div>
+<dialog id="confirm">
+  <h3 id="cTitle"></h3>
+  <p>From Siteholder Records &lt;info@siteholderrecords.com&gt;, through Brevo. It goes out over the next few minutes and can’t be unsent. Anyone who answers in the meantime is skipped.</p>
+  <div class="acts"><button class="btn" id="cNo" type="button">Cancel</button><button class="btn solid" id="cYes" type="button">Yes, send it</button></div>
+</dialog>
+
+<script>
+var API = '/admin/api/promo';
+var $ = function (id) { return document.getElementById(id); };
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]; }); }
+function when(s) { return s ? new Date(s).toLocaleString([], {dateStyle: 'medium', timeStyle: 'short'}) : ''; }
+var toastT;
+function toast(m, long) { var t = $('toast'); t.textContent = m; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(function () { t.hidden = true; }, long ? 7000 : 3200); }
+function api(path, opts) {
+  opts = opts || {};
+  var o = {method: opts.method || 'GET', headers: {}, credentials: 'same-origin'};
+  if (opts.json !== undefined) { o.headers['content-type'] = 'application/json'; o.body = JSON.stringify(opts.json); }
+  return fetch(API + path, o).then(function (r) {
+    if (!/json/.test(r.headers.get('content-type') || '')) throw new Error(r.status === 403 || r.redirected ? 'Your admin login has expired. Reload the page.' : 'HTTP ' + r.status);
+    return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || 'HTTP ' + r.status); return j; });
+  });
+}
+var S = null, cfg = {}, timer = null;
+
+function tile(k, v, s) { return '<div class="tile"><div class="k">' + k + '</div><div class="v">' + v + '</div>' + (s ? '<div class="s">' + s + '</div>' : '') + '</div>'; }
+function render() {
+  var n = S.stats;
+  $('tiles').innerHTML = tile('Still to ask', S.eligible, 'marked Sent, not emailed yet') + tile('Emailed', n.sent + n.queued + n.bounced, n.queued ? n.queued + ' on the way' : (n.opened ? n.opened + ' opened' : '')) +
+    tile('Yes', n.yes, 'now Opted In') + tile('No thanks', n.no, 'now Opted Out') + tile('Didn’t arrive', n.bounced + n.failed, n.bounced ? n.bounced + ' bounced' : '');
+  var why = !S.scriptReady ? 'Update the promo list Sheet script first, so a “Yes” can write Opted In.' : !S.tested ? 'Send a test to yourself first.' :
+    !S.eligible ? (n.total ? 'Everyone marked Sent has had the reminder.' : 'No one is marked Sent in column D.') : (!cfg.postal && !cfg.dev) ? 'Add the postal address for the footer first.' : '';
+  $('sendBtn').disabled = !!why;
+  $('sendBtn').textContent = 'Send to ' + S.eligible + ' ' + (S.eligible === 1 ? 'person' : 'people');
+  $('sendHint').textContent = why || 'Ready. Goes to the ' + S.eligible + ' people still marked Sent in column D. You’ll be asked to confirm.';
+  $('banner').innerHTML = S.scriptReady ? '' : '<div class="alert">The promo list Sheet script needs its update (version 3) before this can send. Brian has the steps.</div>';
+  $('retryBtn').style.display = n.failed ? '' : 'none'; $('retryBtn').textContent = 'Retry ' + n.failed + ' failed';
+  $('answersBox').hidden = !S.answers.length;
+  $('answers').innerHTML = '<table><thead><tr><th>Name</th><th>Email</th><th>Answer</th><th>When</th></tr></thead><tbody>' + S.answers.map(function (a) {
+    return '<tr><td>' + esc(a.first_name || '') + '</td><td class="e">' + esc(a.email) + '</td><td class="' + (a.answer === 'in' ? 'ok' : 'bad') + '">' + (a.answer === 'in' ? 'Yes' : 'No thanks') + '</td><td>' + esc(when(a.answered_at)) + '</td></tr>';
+  }).join('') + '</tbody></table>';
+  $('problemsBox').hidden = !S.problems.length;
+  $('problems').innerHTML = '<table><thead><tr><th>Name</th><th>Email</th><th>Why</th></tr></thead><tbody>' + S.problems.map(function (p) {
+    return '<tr><td>' + esc(p.first_name || '') + '</td><td class="e">' + esc(p.email) + '</td><td>' + esc(p.status === 'bounced' ? 'Bounced (marked in the Sheet)' : p.error || 'Failed') + '</td></tr>';
+  }).join('') + '</tbody></table>';
+  clearTimeout(timer); if (n.queued) timer = setTimeout(load, 20000);
+}
+function load() {
+  $('refresh').disabled = true;
+  return api('/optin').then(function (j) { S = j; render(); }, function (e) { $('sendHint').textContent = e.message; toast(e.message, true); })
+    .then(function () { $('refresh').disabled = false; });
+}
+api('').then(function (c) { cfg = c; $('who').textContent = c.dev ? 'Local test mode' : 'Signed in as ' + c.user; if (!$('testTo').value && c.user && c.user !== 'local') $('testTo').value = c.user; }).catch(function () {});
+load();
+
+$('refresh').addEventListener('click', load);
+$('testBtn').addEventListener('click', function () {
+  var to = $('testTo').value.split(/[\s,;]+/).filter(Boolean), b = this;
+  if (!to.length) { toast('Enter an address for the test.'); return; }
+  b.disabled = true; $('testOut').textContent = 'Sending…';
+  api('/optin/test', {method: 'POST', json: {to: to}}).then(function (j) {
+    $('testOut').innerHTML = j.results.map(function (r) { return r.ok ? '<span class="ok">Sent to ' + esc(r.email) + '.</span>' : '<span class="bad">' + esc(r.email) + ': ' + esc(r.error) + '</span>'; }).join('<br>') +
+      (j.results.some(function (r) { return r.ok; }) ? '<br>Check the inbox and the spam folder.' : '');
+    return load();
+  }, function (e) { $('testOut').innerHTML = '<span class="bad">' + esc(e.message) + '</span>'; }).then(function () { b.disabled = false; });
+});
+$('sendBtn').addEventListener('click', function () { $('cTitle').textContent = 'Send the opt-in reminder to ' + S.eligible + ' ' + (S.eligible === 1 ? 'person' : 'people') + '?'; $('confirm').showModal(); });
+$('cNo').addEventListener('click', function () { $('confirm').close(); });
+$('cYes').addEventListener('click', function () {
+  var b = this; b.disabled = true;
+  api('/optin/send', {method: 'POST', json: {expect: S.eligible}}).then(function (j) { $('confirm').close(); toast('Sending to ' + j.queued + ' people.'); return load(); },
+    function (e) { $('confirm').close(); toast(e.message, true); return load(); }).then(function () { b.disabled = false; });
+});
+$('retryBtn').addEventListener('click', function () { api('/optin/retry', {method: 'POST'}).then(function (j) { toast(j.requeued + ' queued again.'); return load(); }, function (e) { toast(e.message, true); }); });
+</script>
+</body>
+</html>

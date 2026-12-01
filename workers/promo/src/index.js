@@ -22,7 +22,7 @@
    column; a bounce marks both, since the address is dead for both. */
 
 import PAGE from './promo-page.html';
-import { renderEmail } from './email.js';
+import { renderEmail, renderOptin } from './email.js';
 
 const enc = new TextEncoder();
 const iso = () => new Date().toISOString();
@@ -62,7 +62,9 @@ export default {
     try {
       if (p.startsWith('/admin/api/promo')) return await admin(req, env, ctx, url);
       if (p.startsWith('/promo/hooks/brevo/')) return await brevoHook(req, env, ctx, p.slice('/promo/hooks/brevo/'.length));
-      let m = p.match(/^\/promo\/art\/(\d+)$/);
+      let m = p.match(/^\/promo\/optin\/([A-Za-z0-9_-]{24})\/(yes|no)$/);
+      if (m) return await optinAnswer(req, env, ctx, m[1], m[2]);
+      m = p.match(/^\/promo\/art\/(\d+)$/);
       if (m) return await artwork(env, +m[1]);
       m = p.match(/^\/promo\/([A-Za-z0-9_-]{24})(?:\/(.*))?$/);
       if (m) return await recipient(req, env, ctx, url, m[1], m[2] || '');
@@ -77,7 +79,9 @@ export default {
     ctx.waitUntil((async () => {
       await run(env, "UPDATE campaigns SET status='sending', updated_at=? WHERE status='scheduled' AND scheduled_at <= ?", iso(), iso());
       await run(env, "UPDATE sends SET status='failed', error='Interrupted while sending. Use Retry failed.' WHERE status='sending' AND is_test=0 AND claimed_at < ?", new Date(Date.now() - 15 * 60e3).toISOString());
-      await processQueue(env, 40);
+      await run(env, "UPDATE optin_sends SET status='failed', error='Interrupted while sending. Use Retry failed.' WHERE status='sending' AND is_test=0 AND claimed_at < ?", new Date(Date.now() - 15 * 60e3).toISOString());
+      await processQueue(env, 40).catch((e) => console.error('promo queue', e && e.message));
+      await processOptin(env, 40).catch((e) => console.error('opt-in queue', e && e.message));
       await flushSheetWrites(env);
     })());
   }
@@ -86,7 +90,7 @@ export default {
 /* ---------------- the Google Sheet (Siteholder Promo List 2026, Contacts tab) ---------------- */
 
 async function sheetRows(env) {
-  let rows, v2 = true;
+  let rows, v2 = true, v3 = true;
   if (env.FAKE_SHEET === '1') rows = JSON.parse(env.FAKE_SHEET_JSON || '[]');
   else {
     if (!env.SHEET_URL || !env.SHEET_SECRET) fail(503, 'The promo list Sheet isn’t connected yet (SHEET_URL / SHEET_SECRET).');
@@ -94,7 +98,7 @@ async function sheetRows(env) {
     const j = await r.json().catch(() => ({ ok: false, error: 'The Sheet script didn’t return JSON (HTTP ' + r.status + ').' }));
     if (!j.ok) fail(502, 'Couldn’t read the promo list Sheet: ' + (j.error || 'unknown error'));
     rows = j.rows;
-    v2 = j.version >= 2;
+    v2 = j.version >= 2; v3 = j.version >= 3;
   }
   const seen = new Set(), out = [];
   for (const r of rows || []) {
@@ -103,7 +107,7 @@ async function sheetRows(env) {
     seen.add(email);
     out.push({ email, first: String(r.first || '').trim(), last: String(r.last || '').trim(), status: String(r.status || '').trim(), dojo: String(r.dojo || '').trim() });
   }
-  out.v2 = v2;
+  out.v2 = v2; out.v3 = v3;
   return out;
 }
 const isOptedIn = (label) => (r) => String(r[labelOf(label).field] || '').toLowerCase() === 'opted in';
@@ -378,6 +382,7 @@ async function brevoHook(req, env, ctx, secret) {
     const q = 'SELECT s.*, c.label FROM sends s JOIN campaigns c ON c.id=s.campaign_id WHERE ';
     let s = TOKEN.test(token) ? await one(env, q + 's.token=?', token) : null;
     if (!s && ev['message-id']) s = await one(env, q + 's.message_id=?', ev['message-id']);
+    if (!s) { const o = await optinByEvent(env, token, ev['message-id']); if (o) { await optinEvent(env, ctx, o, type, ev); continue; } }
     await run(env, 'INSERT INTO events (send_id, type, detail) VALUES (?, ?, ?)', s ? s.id : null, type || 'unknown', JSON.stringify({ email: ev.email, reason: ev.reason, date: ev.date }).slice(0, 500));
     if (!s) continue;
     const at = iso();
@@ -419,9 +424,16 @@ async function admin(req, env, ctx, url) {
     return json({ label: lab.key, column: lab.col, checkedAt: iso(), total: rows.length, counts, optedIn: rows.filter(isOptedIn(lab.key)).map((r) => ({ email: r.email, first: r.first, last: r.last })) });
   }
 
+  if (parts[0] === 'optin') {
+    if (!parts[1] && M === 'GET') return json(await optinStatus(env));
+    if (parts[1] === 'test' && M === 'POST') return json(await optinTest(env, await body()));
+    if (parts[1] === 'send' && M === 'POST') return json(await optinStart(env, ctx, await body()));
+    if (parts[1] === 'retry' && M === 'POST') { const r = await run(env, "UPDATE optin_sends SET status='queued', error=NULL WHERE is_test=0 AND status='failed'"); if (r.meta.changes) ctx.waitUntil(processOptin(env, 40).catch(() => {})); return json({ requeued: r.meta.changes }); }
+  }
+
   if (parts[0] === 'artists' && M === 'GET') return json(await all(env, 'SELECT id, name, instagram FROM artists ORDER BY name'));
 
-  if (parts[0] === 'process' && M === 'POST') { const r = await processQueue(env, 25); await flushSheetWrites(env); return json(r); }
+  if (parts[0] === 'process' && M === 'POST') { const r = await processQueue(env, 25); await processOptin(env, 25); await flushSheetWrites(env); return json(r); }
 
   if (parts[0] === 'upload') return upload(req, env, url, M, body);
 
@@ -653,4 +665,140 @@ async function csv(env, id) {
     name(d.tracks.find((x) => x.id === s.fav_track_id)), s.rating ? (s.support ? 'yes' : 'no') : '', s.comment || '', s.rating ? (s.quote_ok ? 'yes' : 'no') : '', s.downloads, s.unsubscribed_at || '', s.sheet_status || '']));
   const body = lines.map((l) => l.map((v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"').join(',')).join('\r\n');
   return new Response('﻿' + body, { headers: { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': 'attachment; filename="' + d.release.cat.replace(/[^\w-]/g, '') + '-promo-feedback.csv"', 'cache-control': 'no-store' } });
+}
+
+/* ---------------- opt-in reminder ----------------
+   One email to everyone still marked "Sent" in column D (got the relaunch email, never answered).
+   "Yes" sets column D to Opted In, "No thanks" to Opted Out. Each tap opens a page with one confirm
+   button, so mail scanners that open every link can't answer for anyone. */
+
+const stillSent = (r) => r.status.toLowerCase() === 'sent';
+const optinBase = (env, o) => site(env) + '/promo/optin/' + o.token;
+
+function optinMail(env, o) {
+  const base = optinBase(env, o), from = env.FROM_EMAIL || 'info@siteholderrecords.com';
+  const { subject, html, text } = renderOptin({ first: o.first_name, yes: base + '/yes', no: base + '/no', site: site(env), postal: env.POSTAL_ADDRESS || '', test: !!o.is_test });
+  return {
+    to: o.email, name: o.first_name || undefined, subject, html, text,
+    headers: { 'List-Unsubscribe': '<' + base + '/no>, <mailto:' + from + '?subject=unsubscribe>', 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click', 'X-Mailin-custom': o.token },
+    tags: ['optin'].concat(o.is_test ? ['test'] : [])
+  };
+}
+
+async function processOptin(env, limit) {
+  const claim = 'claim-' + crypto.randomUUID();
+  await run(env, "UPDATE optin_sends SET status='sending', error=?, claimed_at=? WHERE id IN (SELECT id FROM optin_sends WHERE status='queued' AND is_test=0 ORDER BY id LIMIT ?)", claim, iso(), limit);
+  const batch = await all(env, "SELECT * FROM optin_sends WHERE status='sending' AND error=? ORDER BY id", claim);
+  let sent = 0, skipped = 0, failed = 0;
+  if (!batch.length) return { sent, skipped, failed };
+  let still;
+  try { const rows = await sheetRows(env); await syncRecipients(env, rows); still = new Set(rows.filter(stillSent).map((r) => r.email)); }
+  catch (e) { await run(env, "UPDATE optin_sends SET status='queued', error=? WHERE status='sending' AND error=?", 'Waiting: ' + e.message, claim); throw e; }
+  for (const o of batch) {
+    if (!still.has(o.email)) { await run(env, "UPDATE optin_sends SET status='skipped', error=? WHERE id=?", 'No longer marked Sent on the promo list (already answered?)', o.id); skipped++; continue; }
+    try {
+      const mid = await sendMail(env, optinMail(env, o));
+      await run(env, "UPDATE optin_sends SET status='sent', message_id=?, sent_at=?, error=NULL WHERE id=?", mid, iso(), o.id); sent++;
+    } catch (e) {
+      await run(env, "UPDATE optin_sends SET status='failed', error=? WHERE id=?", String(e.message || e).slice(0, 300), o.id); failed++;
+    }
+  }
+  return { sent, skipped, failed };
+}
+
+async function optinAnswer(req, env, ctx, token, ans) {
+  const o = await one(env, 'SELECT * FROM optin_sends WHERE token=?', token);
+  const from = esc(env.FROM_EMAIL || 'info@siteholderrecords.com');
+  if (!o) return page(notice('Link not found', 'This link doesn’t exist. Write to ' + from + ' and we’ll sort it out.'), 404);
+  const yes = ans === 'yes', a = yes ? 'in' : 'out', hi = o.first_name ? esc(o.first_name) : '';
+  const done = () => page(yes
+    ? notice('You’re on the list.', 'Thanks' + (hi ? ', ' + hi : '') + '. New Siteholder promos will come to this address, each with a private link to stream and download.<br><br>While you wait, the full catalog is at <a href="' + site(env) + '">siteholderrecords.com</a>.')
+    : notice('You’re off the list.', 'You won’t get Siteholder promos. Changed your mind? <a href="' + optinBase(env, o) + '/yes">Stay on the list</a> or write to ' + from + '.'));
+  if (req.method === 'POST') {
+    if (o.answer !== a) {
+      await run(env, 'UPDATE optin_sends SET answer=?, answered_at=? WHERE id=?', a, iso(), o.id);
+      if (!o.is_test) await queueSheetWrite(env, ctx, o.email, yes ? 'Opted In' : 'Opted Out', 'Opt-in reminder: tapped ' + (yes ? 'Yes' : 'No thanks'), ['D']);
+    }
+    return done();
+  }
+  if (o.answer === a) return done();
+  ctx.waitUntil(run(env, 'UPDATE optin_sends SET opened_at=COALESCE(opened_at, ?) WHERE id=?', iso(), o.id));
+  return page(yes
+    ? notice('Stay on the promo list?', (hi ? 'Hi ' + hi + '. ' : '') + 'Tap below and new Siteholder promos will come to this address.<form method="post" style="margin-top:20px"><button class="btn" type="submit">Yes, keep me on the list</button></form>')
+    : notice('Take you off the list?', 'You won’t get Siteholder promos.<form method="post" style="margin-top:20px"><button class="btn" type="submit">Take me off</button></form>'));
+}
+
+async function optinByEvent(env, token, mid) {
+  if (TOKEN.test(token)) { const o = await one(env, 'SELECT * FROM optin_sends WHERE token=?', token); if (o) return o; }
+  return mid ? one(env, 'SELECT * FROM optin_sends WHERE message_id=?', mid) : null;
+}
+async function optinEvent(env, ctx, o, type, ev) {
+  const at = iso();
+  if (type === 'delivered') await run(env, 'UPDATE optin_sends SET delivered_at=COALESCE(delivered_at, ?) WHERE id=?', at, o.id);
+  else if (/open|click/.test(type)) await run(env, 'UPDATE optin_sends SET opened_at=COALESCE(opened_at, ?) WHERE id=?', at, o.id);
+  else if (/hard_?bounce|invalid_email/.test(type)) {
+    await run(env, "UPDATE optin_sends SET status='bounced', error=? WHERE id=?", String(ev.reason || 'Address bounced').slice(0, 300), o.id);
+    if (!o.is_test) await queueSheetWrite(env, ctx, o.email, 'Bounced', 'Brevo ' + type + ' (opt-in reminder)', ['D', 'H']);
+  } else if (type === 'blocked') await run(env, "UPDATE optin_sends SET status='failed', error=? WHERE id=?", 'Blocked by Brevo: ' + String(ev.reason || '').slice(0, 250), o.id);
+  else if (/spam|complaint|unsubscri/.test(type) && o.answer !== 'out') {
+    await run(env, "UPDATE optin_sends SET answer='out', answered_at=? WHERE id=?", at, o.id);
+    if (!o.is_test) await queueSheetWrite(env, ctx, o.email, 'Opted Out', 'Brevo ' + type + ' (opt-in reminder)', ['D']);
+  }
+}
+
+async function optinStatus(env) {
+  const rows = await sheetRows(env);
+  await syncRecipients(env, rows);
+  const had = new Set((await all(env, 'SELECT DISTINCT email FROM optin_sends WHERE is_test=0')).map((r) => r.email));
+  const counts = {}; rows.forEach((r) => { const k = r.status || '(blank)'; counts[k] = (counts[k] || 0) + 1; });
+  const n = await one(env, `SELECT COUNT(*) total,
+      SUM(status IN ('queued','sending')) queued, SUM(status='sent') sent, SUM(status='skipped') skipped, SUM(status='failed') failed, SUM(status='bounced') bounced,
+      SUM(delivered_at IS NOT NULL) delivered, SUM(opened_at IS NOT NULL) opened, SUM(answer='in') yes, SUM(answer='out') no
+    FROM optin_sends WHERE is_test=0`);
+  for (const k in n) n[k] = n[k] || 0;
+  return {
+    checkedAt: iso(), scriptReady: !!rows.v3, sheetCounts: counts,
+    eligible: rows.filter(stillSent).filter((r) => !had.has(r.email)).length,
+    tested: !!await one(env, "SELECT 1 FROM optin_sends WHERE is_test=1 AND status='sent'"),
+    stats: n,
+    answers: await all(env, 'SELECT first_name, email, answer, answered_at FROM optin_sends WHERE is_test=0 AND answer IS NOT NULL ORDER BY answered_at DESC LIMIT 300'),
+    problems: await all(env, "SELECT first_name, email, status, error FROM optin_sends WHERE is_test=0 AND status IN ('failed','bounced') ORDER BY id LIMIT 300")
+  };
+}
+
+async function optinTest(env, b) {
+  const to = [...new Set((Array.isArray(b.to) ? b.to : [b.to]).map((e) => String(e || '').trim().toLowerCase()).filter(Boolean))];
+  if (!to.length || to.length > 5) fail(400, 'Enter one to five test addresses.');
+  for (const e of to) if (!EMAIL.test(e)) fail(400, 'Not an email address: ' + e);
+  const results = [];
+  for (const email of to) {
+    const r = await one(env, 'SELECT first_name FROM recipients WHERE email=?', email);
+    const o = { email, first_name: r ? r.first_name : '', token: newToken(), is_test: 1 };
+    const id = (await one(env, "INSERT INTO optin_sends (email, first_name, is_test, token, status) VALUES (?, ?, 1, ?, 'sending') RETURNING id", email, o.first_name, o.token)).id;
+    try {
+      const mid = await sendMail(env, optinMail(env, o));
+      await run(env, "UPDATE optin_sends SET status='sent', message_id=?, sent_at=? WHERE id=?", mid, iso(), id);
+      results.push({ email, ok: true, yes: optinBase(env, o) + '/yes' });
+    } catch (e) {
+      await run(env, "UPDATE optin_sends SET status='failed', error=? WHERE id=?", String(e.message).slice(0, 300), id);
+      results.push({ email, ok: false, error: e.message });
+    }
+  }
+  return { results };
+}
+
+async function optinStart(env, ctx, b) {
+  if (!await one(env, "SELECT 1 FROM optin_sends WHERE is_test=1 AND status='sent'")) fail(400, 'Send a test to yourself first.');
+  if (!env.POSTAL_ADDRESS && env.DEV !== '1') fail(400, 'Add the postal address for the email footer first (POSTAL_ADDRESS).');
+  const rows = await sheetRows(env);
+  if (!rows.v3) fail(400, 'Update the promo list Sheet script first (version 3, so a “Yes” can write Opted In). See apps-script/promo-list.gs.');
+  await syncRecipients(env, rows);
+  const had = new Set((await all(env, 'SELECT DISTINCT email FROM optin_sends WHERE is_test=0')).map((r) => r.email));
+  const list = rows.filter(stillSent).filter((r) => !had.has(r.email));
+  if (!list.length) fail(400, 'No one is left to ask: nobody is marked Sent in column D who hasn’t had the reminder.');
+  if (b.expect != null && +b.expect !== list.length) fail(409, 'The promo list changed since you last checked: ' + list.length + ' people are marked Sent now. Check again before sending.');
+  const stmts = list.map((r) => env.DB.prepare('INSERT INTO optin_sends (email, first_name, token) VALUES (?, ?, ?)').bind(r.email, r.first, newToken()));
+  for (let i = 0; i < stmts.length; i += 50) await env.DB.batch(stmts.slice(i, i + 50));
+  ctx.waitUntil(processOptin(env, 40).then(() => flushSheetWrites(env)).catch((e) => console.error('opt-in queue', e && e.message)));
+  return { queued: list.length };
 }
